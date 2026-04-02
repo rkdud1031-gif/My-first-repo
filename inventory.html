@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>스마트 냉장고 & GPS – SweetStep</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" />
+  <style>
+    .inventory-layout {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 32px 24px 80px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 28px;
+    }
+
+    /* ===== FRIDGE VISUAL ===== */
+    .fridge-card {
+      background: white;
+      border-radius: var(--border-radius);
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+    }
+
+    .fridge-header {
+      background: linear-gradient(135deg, #4ECDC4, #44A08D);
+      padding: 20px 24px;
+      color: white;
+    }
+
+    .fridge-header h2 { font-size: 20px; font-weight: 800; margin-bottom: 4px; }
+    .fridge-header p { font-size: 13px; opacity: 0.85; }
+
+    .fridge-status-bar {
+      display: flex;
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .fridge-stat {
+      background: rgba(255,255,255,0.2);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    /* INGREDIENT INPUT */
+    .ingredient-add-area {
+      padding: 20px;
+      border-bottom: 1px solid rgba(0,0,0,0.05);
+    }
+
+    .add-ingredient-form {
+      display: flex;
+      gap: 8px;
+    }
+
+    .ingredient-name-input {
+      flex: 1;
+      padding: 10px 14px;
+      border: 1.5px solid rgba(255,107,157,0.2);
+      border-radius: 12px;
+      font-family: 'Nunito', sans-serif;
+      font-size: 14px;
+      outline: none;
+      background: var(--cream);
+      transition: var(--transition);
+    }
+    .ingredient-name-input:focus { border-color: var(--primary); background: white; }
+
+    .add-btn {
+      padding: 10px 20px;
+      background: var(--gradient-primary);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .add-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(255,107,157,0.4); }
+
+    /* CATEGORY SELECTOR */
+    .category-chips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .cat-chip {
+      padding: 4px 12px;
+      background: var(--cream);
+      border: 1px solid rgba(0,0,0,0.08);
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-medium);
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .cat-chip.active { background: rgba(78,205,196,0.15); border-color: #4ECDC4; color: #44A08D; }
+
+    /* FRIDGE GRID */
+    .fridge-grid {
+      padding: 16px 20px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+
+    .fridge-item {
+      background: var(--cream);
+      border-radius: 12px;
+      padding: 12px 10px;
+      text-align: center;
+      cursor: pointer;
+      transition: var(--transition);
+      position: relative;
+      border: 1.5px solid transparent;
+    }
+    .fridge-item:hover { border-color: var(--primary-light); background: rgba(255,107,157,0.05); }
+    .fridge-item.selected { border-color: var(--primary); background: rgba(255,107,157,0.08); }
+    .fridge-item.expired { border-color: #FF4B4B; background: rgba(255,75,75,0.05); }
+
+    .fridge-item-emoji { font-size: 28px; margin-bottom: 4px; }
+    .fridge-item-name { font-size: 12px; font-weight: 700; color: var(--text-dark); margin-bottom: 2px; }
+    .fridge-item-amount { font-size: 11px; color: var(--text-light); }
+    .fridge-item-delete {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: rgba(255,75,75,0.15);
+      border: none;
+      cursor: pointer;
+      font-size: 10px;
+      color: #FF4B4B;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .fridge-item:hover .fridge-item-delete { display: flex; }
+
+    .expiry-badge {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      padding: 2px 6px;
+      background: #FF4B4B;
+      color: white;
+      border-radius: 6px;
+      font-size: 9px;
+      font-weight: 800;
+    }
+
+    /* ===== RECIPE SUGGESTIONS ===== */
+    .suggestions-card {
+      background: white;
+      border-radius: var(--border-radius);
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+    }
+
+    .suggestions-header {
+      background: linear-gradient(135deg, #FF6B9D, #FFB347);
+      padding: 20px 24px;
+      color: white;
+    }
+
+    .suggestion-item {
+      padding: 16px 20px;
+      border-bottom: 1px solid rgba(0,0,0,0.05);
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .suggestion-item:hover { background: rgba(255,107,157,0.04); }
+
+    .suggestion-emoji { font-size: 36px; flex-shrink: 0; }
+    .suggestion-info { flex: 1; }
+    .suggestion-name { font-weight: 800; font-size: 15px; color: var(--text-dark); margin-bottom: 4px; }
+    .suggestion-match { font-size: 12px; color: var(--text-medium); margin-bottom: 6px; }
+    .suggestion-missing { font-size: 12px; color: #FF6B6B; font-weight: 600; }
+    .suggestion-available { font-size: 12px; color: #4CAF50; font-weight: 600; }
+
+    .match-bar-wrap {
+      height: 6px;
+      background: #f0f0f0;
+      border-radius: 3px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .match-bar-fill {
+      height: 100%;
+      border-radius: 3px;
+      background: linear-gradient(to right, #4CAF50, #8BC34A);
+    }
+
+    /* ===== GPS MAP ===== */
+    .gps-card {
+      background: white;
+      border-radius: var(--border-radius);
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+      grid-column: 1 / -1;
+    }
+
+    .gps-header {
+      background: linear-gradient(135deg, #4D96FF, #A855F7);
+      padding: 20px 24px;
+      color: white;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .gps-header-text h2 { font-size: 20px; font-weight: 800; margin-bottom: 4px; }
+    .gps-header-text p { font-size: 13px; opacity: 0.85; }
+
+    .gps-layout {
+      display: grid;
+      grid-template-columns: 1fr 280px;
+    }
+
+    .map-canvas-area {
+      height: 360px;
+      background: linear-gradient(135deg, #E8F5E9, #E3F2FD);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Fake map background */
+    .map-grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(200,230,200,0.5) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(200,230,200,0.5) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    /* Roads */
+    .map-road-h {
+      position: absolute;
+      left: 0; right: 0;
+      height: 8px;
+      background: rgba(255,255,255,0.8);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    .map-road-v {
+      position: absolute;
+      top: 0; bottom: 0;
+      width: 8px;
+      background: rgba(255,255,255,0.8);
+    }
+
+    /* My Location */
+    .my-location-dot {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      background: #4D96FF;
+      border-radius: 50%;
+      border: 3px solid white;
+      box-shadow: 0 2px 8px rgba(77,150,255,0.6);
+      transform: translate(-50%, -50%);
+      z-index: 10;
+    }
+
+    .my-location-pulse {
+      position: absolute;
+      width: 40px;
+      height: 40px;
+      background: rgba(77,150,255,0.2);
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      animation: locationPulse 2s ease-in-out infinite;
+      z-index: 9;
+    }
+
+    @keyframes locationPulse {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.6; }
+      50% { transform: translate(-50%, -50%) scale(1.5); opacity: 0; }
+    }
+
+    /* Store pins */
+    .store-pin {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      cursor: pointer;
+      z-index: 10;
+      transition: var(--transition);
+    }
+    .store-pin:hover { transform: translate(-50%, -100%) scale(1.15); z-index: 20; }
+
+    .pin-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+
+    .pin-emoji {
+      transform: rotate(45deg);
+      font-size: 18px;
+    }
+
+    .pin-label {
+      position: absolute;
+      top: -28px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: white;
+      border-radius: 8px;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+      color: var(--text-dark);
+      display: none;
+    }
+    .store-pin:hover .pin-label { display: block; }
+
+    .pin-distance {
+      position: absolute;
+      bottom: -22px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-medium);
+      white-space: nowrap;
+    }
+
+    /* GPS STORE LIST */
+    .store-list {
+      padding: 16px;
+      overflow-y: auto;
+      max-height: 360px;
+    }
+
+    .store-item {
+      padding: 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: var(--transition);
+      margin-bottom: 8px;
+      border: 1.5px solid transparent;
+    }
+    .store-item:hover { background: rgba(77,150,255,0.06); border-color: rgba(77,150,255,0.2); }
+    .store-item.selected { background: rgba(77,150,255,0.08); border-color: #4D96FF; }
+
+    .store-item-header { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+    .store-icon { font-size: 20px; }
+    .store-name { font-weight: 800; font-size: 13px; color: var(--text-dark); }
+    .store-type { font-size: 11px; color: var(--text-light); }
+    .store-distance {
+      margin-left: auto;
+      font-weight: 800;
+      font-size: 12px;
+      color: #4D96FF;
+    }
+    .store-items-available {
+      font-size: 12px;
+      color: #4CAF50;
+      font-weight: 600;
+    }
+    .store-missing-items {
+      font-size: 11px;
+      color: var(--text-light);
+    }
+
+    .navigate-btn {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 12px;
+      background: rgba(77,150,255,0.1);
+      color: #4D96FF;
+      border: none;
+      border-radius: 8px;
+      font-family: 'Nunito', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: var(--transition);
+    }
+    .navigate-btn:hover { background: #4D96FF; color: white; }
+
+    /* LOADING ANIMATION */
+    .gps-loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 360px;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .loading-spinner {
+      width: 48px;
+      height: 48px;
+      border: 4px solid rgba(77,150,255,0.2);
+      border-top-color: #4D96FF;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 900px) {
+      .inventory-layout { grid-template-columns: 1fr; }
+      .gps-layout { grid-template-columns: 1fr; }
+      .gps-card { grid-column: 1; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <a href="index.html" class="nav-logo">
+    <div class="nav-logo-icon">🍰</div>
+    <span class="nav-logo-text">SweetStep</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="index.html"><i class="fas fa-home"></i> 홈</a></li>
+    <li><a href="explore.html"><i class="fas fa-globe-asia"></i> 탐색</a></li>
+    <li><a href="recipe.html"><i class="fas fa-book-open"></i> 레시피</a></li>
+    <li><a href="community.html"><i class="fas fa-footprint"></i> 커뮤니티</a></li>
+    <li><a href="inventory.html" class="active"><i class="fas fa-box"></i> 냉장고</a></li>
+  </ul>
+  <div class="nav-actions">
+    <a href="explore.html" class="btn-nav"><i class="fas fa-globe"></i> 탐색하기</a>
+  </div>
+</nav>
+
+<div class="page-wrapper">
+  <!-- HEADER -->
+  <div style="background:linear-gradient(135deg,#E3F2FD,#F3E5F5);padding:32px 0 24px;border-bottom:1px solid rgba(77,150,255,0.12)">
+    <div style="max-width:1200px;margin:0 auto;padding:0 24px">
+      <div class="badge" style="background:rgba(77,150,255,0.1);color:#4D96FF;border-color:rgba(77,150,255,0.2)"><i class="fas fa-refrigerator"></i> 스마트 인벤토리</div>
+      <h1 class="section-title" style="margin-top:10px">냉장고 속 <span>재료로 만드는</span> 디저트</h1>
+      <p class="section-subtitle">가진 재료를 입력하면 만들 수 있는 레시피를 추천해드리고, 부족한 재료는 GPS로 인근 마트를 안내해드려요! 🛒</p>
+    </div>
+  </div>
+
+  <div class="inventory-layout">
+
+    <!-- FRIDGE INVENTORY -->
+    <div class="fridge-card fade-in">
+      <div class="fridge-header">
+        <h2>🧊 내 냉장고 재료</h2>
+        <p>재료를 추가하고 클릭하여 선택하세요</p>
+        <div class="fridge-status-bar">
+          <span class="fridge-stat" id="totalIngredients">총 0가지</span>
+          <span class="fridge-stat" id="selectedCount">선택: 0가지</span>
+          <span class="fridge-stat" id="expiryAlert">⚠️ 만료 임박: 0</span>
+        </div>
+      </div>
+
+      <div class="ingredient-add-area">
+        <div class="add-ingredient-form">
+          <input type="text" class="ingredient-name-input" id="newIngredientInput" placeholder="재료 이름 입력 (예: 밀가루, 달걀...)" 
+            onkeydown="if(event.key==='Enter') addIngredient()" />
+          <button class="add-btn" onclick="addIngredient()"><i class="fas fa-plus"></i> 추가</button>
+        </div>
+        <div class="category-chips">
+          <button class="cat-chip active" data-cat="all" onclick="filterCategory(this,'all')">전체</button>
+          <button class="cat-chip" data-cat="dairy" onclick="filterCategory(this,'dairy')">🥛 유제품</button>
+          <button class="cat-chip" data-cat="flour" onclick="filterCategory(this,'flour')">🌾 가루류</button>
+          <button class="cat-chip" data-cat="egg" onclick="filterCategory(this,'egg')">🥚 달걀/지방</button>
+          <button class="cat-chip" data-cat="sugar" onclick="filterCategory(this,'sugar')">🍬 당류</button>
+          <button class="cat-chip" data-cat="fruit" onclick="filterCategory(this,'fruit')">🍓 과일</button>
+        </div>
+      </div>
+
+      <div class="fridge-grid" id="fridgeGrid"></div>
+
+      <div style="padding:12px 20px 20px;display:flex;gap:8px">
+        <button onclick="addPreset()" class="btn-secondary" style="flex:1;padding:10px;font-size:13px;justify-content:center">
+          <i class="fas fa-magic"></i> 기본 재료 세트 추가
+        </button>
+        <button onclick="clearFridge()" style="padding:10px 18px;background:rgba(255,75,75,0.1);color:#FF4B4B;border:1px solid rgba(255,75,75,0.2);border-radius:12px;font-family:'Nunito',sans-serif;font-weight:700;font-size:13px;cursor:pointer;transition:var(--transition)">
+          <i class="fas fa-trash"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- RECIPE SUGGESTIONS -->
+    <div class="suggestions-card fade-in" style="transition-delay:0.1s">
+      <div class="suggestions-header">
+        <h2>🍰 가능한 레시피</h2>
+        <p>선택한 재료로 만들 수 있는 디저트</p>
+      </div>
+      <div id="suggestionsList">
+        <div style="padding:40px;text-align:center;color:var(--text-light)">
+          <div style="font-size:56px;margin-bottom:12px">🧊</div>
+          <p style="font-size:14px;font-weight:600">냉장고에 재료를 추가하면<br>만들 수 있는 레시피를 보여드려요!</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- GPS MAP -->
+    <div class="gps-card fade-in" style="transition-delay:0.2s">
+      <div class="gps-header">
+        <div style="width:48px;height:48px;background:rgba(255,255,255,0.2);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0">📍</div>
+        <div class="gps-header-text">
+          <h2>GPS 인근 마트 안내</h2>
+          <p>부족한 재료를 살 수 있는 인근 마트를 안내해드립니다</p>
+        </div>
+        <button onclick="findNearbyStores()" class="btn-nav" style="margin-left:auto">
+          <i class="fas fa-map-marker-alt"></i> 마트 찾기
+        </button>
+      </div>
+
+      <div class="gps-layout" id="gpsMainLayout">
+        <!-- MAP -->
+        <div class="map-canvas-area" id="mapArea">
+          <div class="gps-loading" id="gpsLoading">
+            <div class="loading-spinner"></div>
+            <div style="font-size:14px;color:var(--text-medium);font-weight:600">위치 정보를 가져오는 중...</div>
+            <button onclick="simulateGPS()" class="btn-primary" style="font-size:13px;padding:10px 24px">
+              <i class="fas fa-map-marked-alt"></i> GPS 시뮬레이션 실행
+            </button>
+          </div>
+        </div>
+        <!-- STORE LIST -->
+        <div class="store-list" id="storeList">
+          <div style="padding:20px;text-align:center;color:var(--text-light)">
+            <div style="font-size:40px;margin-bottom:8px">🗺️</div>
+            <p style="font-size:13px;font-weight:600">GPS 시뮬레이션을 실행하면<br>인근 마트를 보여드려요!</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MASCOT FLOAT -->
+<div class="mascot-float" id="mascotFloat">
+  <img src="images/mascot-chouchou.png" alt="슈슈" />
+</div>
+
+<!-- VOICE BUTTON -->
+<button class="voice-btn" id="voiceBtn"><i class="fas fa-microphone"></i></button>
+
+<div class="voice-modal" id="voiceModal">
+  <div class="voice-modal-title"><span>🎤</span> 듣고 있어요!</div>
+  <div class="voice-waveform">
+    <div class="voice-bar"></div><div class="voice-bar"></div>
+    <div class="voice-bar"></div><div class="voice-bar"></div>
+    <div class="voice-bar"></div><div class="voice-bar"></div>
+    <div class="voice-bar"></div>
+  </div>
+  <div class="voice-transcript" id="voiceTranscript">말씀해주세요...</div>
+  <div class="voice-commands">
+    <span class="voice-cmd-chip">마트 찾기</span>
+    <span class="voice-cmd-chip">재료 추가</span>
+  </div>
+</div>
+
+<div class="toast-container"></div>
+
+<script src="js/common.js"></script>
+<script>
+// ===== DATA =====
+const ingredientEmojis = {
+  '밀가루': '🌾', '강력분': '🌾', '박력분': '🌾', '중력분': '🌾',
+  '달걀': '🥚', '달걀노른자': '🥚', '달걀흰자': '🥚',
+  '버터': '🧈', '무염버터': '🧈', '마가린': '🧈',
+  '우유': '🥛', '생크림': '🥛', '치즈': '🧀', '마스카포네': '🧀',
+  '설탕': '🍬', '흑설탕': '🍬', '슈가파우더': '🍬', '물엿': '🍯',
+  '이스트': '🫧', '베이킹파우더': '🫧', '베이킹소다': '🫧',
+  '딸기': '🍓', '블루베리': '🫐', '사과': '🍎', '바나나': '🍌', '레몬': '🍋',
+  '아몬드': '🥜', '호두': '🥜', '피칸': '🥜',
+  '초콜릿': '🍫', '코코아파우더': '🍫',
+  '바닐라': '🌿', '계피': '🌿', '카르다몸': '🌿',
+  '꿀': '🍯', '메이플시럽': '🍯',
+  '찹쌀가루': '🍚', '팥': '🫘', '전분': '🌾',
+};
+
+const recipeIngredients = {
+  croissant: { name: '크루아상', emoji: '🥐', recipe: 'croissant', needed: ['밀가루', '버터', '우유', '설탕', '이스트', '달걀'] },
+  mochi: { name: '모찌', emoji: '🍡', recipe: 'mochi', needed: ['찹쌀가루', '설탕', '팥'] },
+  tiramisu: { name: '티라미수', emoji: '🍮', recipe: 'tiramisu', needed: ['달걀', '설탕', '마스카포네', '우유'] },
+  macaron: { name: '마카롱', emoji: '🎂', recipe: 'macaron', needed: ['아몬드', '설탕', '달걀흰자'] },
+  cupcake: { name: '컵케이크', emoji: '🧁', recipe: 'cupcake', needed: ['박력분', '버터', '설탕', '달걀', '우유'] },
+  hotteok: { name: '호떡', emoji: '🥮', recipe: 'hotteok', needed: ['밀가루', '이스트', '설탕', '흑설탕'] },
+  churros: { name: '추로스', emoji: '🍩', recipe: 'churros', needed: ['밀가루', '버터', '설탕', '계피'] },
+  tanghulu: { name: '탕후루', emoji: '🍡', recipe: 'tanghulu', needed: ['딸기', '설탕', '물엿'] },
+};
+
+let fridgeIngredients = [];
+let selectedIngredients = new Set();
+let currentCategory = 'all';
+
+const ingredientCategories = {
+  dairy: ['우유', '생크림', '치즈', '마스카포네', '버터', '무염버터'],
+  flour: ['밀가루', '강력분', '박력분', '중력분', '찹쌀가루', '전분', '아몬드'],
+  egg: ['달걀', '달걀노른자', '달걀흰자'],
+  sugar: ['설탕', '흑설탕', '슈가파우더', '물엿', '꿀', '메이플시럽'],
+  fruit: ['딸기', '블루베리', '사과', '바나나', '레몬'],
+};
+
+// ===== ADD INGREDIENT =====
+function addIngredient() {
+  const input = document.getElementById('newIngredientInput');
+  const name = input.value.trim();
+  if (!name) return;
+  if (fridgeIngredients.find(i => i.name === name)) {
+    showToast(`"${name}"은 이미 추가되어 있어요!`, '⚠️', 'info');
+    input.value = '';
+    return;
+  }
+  fridgeIngredients.push({
+    name,
+    emoji: ingredientEmojis[name] || '🥄',
+    amount: '적당량',
+    expiry: Math.random() > 0.8 ? 'soon' : null
+  });
+  input.value = '';
+  renderFridge();
+  updateSuggestions();
+  showToast(`"${name}"을(를) 냉장고에 추가했어요! 🧊`, '🧊');
+}
+
+function addPreset() {
+  const presetItems = [
+    { name: '밀가루', emoji: '🌾', amount: '500g', expiry: null },
+    { name: '달걀', emoji: '🥚', amount: '6개', expiry: null },
+    { name: '버터', emoji: '🧈', amount: '200g', expiry: 'soon' },
+    { name: '우유', emoji: '🥛', amount: '1L', expiry: null },
+    { name: '설탕', emoji: '🍬', amount: '300g', expiry: null },
+    { name: '이스트', emoji: '🫧', amount: '20g', expiry: null },
+    { name: '소금', emoji: '🧂', amount: '적당량', expiry: null },
+    { name: '바닐라', emoji: '🌿', amount: '1개', expiry: null },
+  ];
+  presetItems.forEach(item => {
+    if (!fridgeIngredients.find(i => i.name === item.name)) {
+      fridgeIngredients.push(item);
+    }
+  });
+  renderFridge();
+  updateSuggestions();
+  showToast('기본 베이킹 재료 세트가 추가되었어요! 🧁', '✅');
+}
+
+function clearFridge() {
+  fridgeIngredients = [];
+  selectedIngredients.clear();
+  renderFridge();
+  updateSuggestions();
+  showToast('냉장고를 비웠어요!', '🧊');
+}
+
+function removeIngredient(name) {
+  fridgeIngredients = fridgeIngredients.filter(i => i.name !== name);
+  selectedIngredients.delete(name);
+  renderFridge();
+  updateSuggestions();
+}
+
+function toggleIngredientSelect(name) {
+  if (selectedIngredients.has(name)) {
+    selectedIngredients.delete(name);
+  } else {
+    selectedIngredients.add(name);
+  }
+  renderFridge();
+  updateSuggestions();
+}
+
+function filterCategory(btn, cat) {
+  document.querySelectorAll('.cat-chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  currentCategory = cat;
+  renderFridge();
+}
+
+// ===== RENDER FRIDGE =====
+function renderFridge() {
+  const grid = document.getElementById('fridgeGrid');
+  let items = fridgeIngredients;
+  if (currentCategory !== 'all') {
+    const catItems = ingredientCategories[currentCategory] || [];
+    items = items.filter(i => catItems.includes(i.name));
+  }
+  
+  if (items.length === 0) {
+    grid.innerHTML = `<div style="grid-column:1/-1;padding:24px;text-align:center;color:var(--text-light)"><div style="font-size:40px;margin-bottom:8px">🧊</div><p style="font-size:13px">재료를 추가해보세요!</p></div>`;
+  } else {
+    grid.innerHTML = items.map(item => `
+      <div class="fridge-item ${selectedIngredients.has(item.name) ? 'selected' : ''} ${item.expiry === 'soon' ? 'expired' : ''}"
+        onclick="toggleIngredientSelect('${item.name}')">
+        ${item.expiry === 'soon' ? '<span class="expiry-badge">D-2</span>' : ''}
+        <button class="fridge-item-delete" onclick="event.stopPropagation();removeIngredient('${item.name}')">✕</button>
+        <div class="fridge-item-emoji">${item.emoji}</div>
+        <div class="fridge-item-name">${item.name}</div>
+        <div class="fridge-item-amount">${item.amount}</div>
+      </div>
+    `).join('');
+  }
+
+  document.getElementById('totalIngredients').textContent = `총 ${fridgeIngredients.length}가지`;
+  document.getElementById('selectedCount').textContent = `선택: ${selectedIngredients.size}가지`;
+  const expiredCount = fridgeIngredients.filter(i => i.expiry === 'soon').length;
+  document.getElementById('expiryAlert').textContent = `⚠️ 만료 임박: ${expiredCount}`;
+}
+
+// ===== RECIPE SUGGESTIONS =====
+function updateSuggestions() {
+  const el = document.getElementById('suggestionsList');
+  if (fridgeIngredients.length === 0) {
+    el.innerHTML = `<div style="padding:40px;text-align:center;color:var(--text-light)"><div style="font-size:56px;margin-bottom:12px">🧊</div><p style="font-size:14px;font-weight:600">냉장고에 재료를 추가하면<br>만들 수 있는 레시피를 보여드려요!</p></div>`;
+    return;
+  }
+
+  const available = new Set(fridgeIngredients.map(i => i.name));
+  const suggestions = Object.values(recipeIngredients).map(recipe => {
+    const have = recipe.needed.filter(n => available.has(n));
+    const missing = recipe.needed.filter(n => !available.has(n));
+    const matchPct = Math.round((have.length / recipe.needed.length) * 100);
+    return { ...recipe, have, missing, matchPct };
+  }).sort((a, b) => b.matchPct - a.matchPct);
+
+  el.innerHTML = suggestions.map(s => `
+    <div class="suggestion-item" onclick="location.href='recipe.html?dessert=${s.recipe}'">
+      <div class="suggestion-emoji">${s.emoji}</div>
+      <div class="suggestion-info">
+        <div class="suggestion-name">${s.name}</div>
+        <div class="suggestion-match">재료 매칭: ${s.matchPct}% (${s.have.length}/${s.needed.length})</div>
+        ${s.missing.length > 0 ? `<div class="suggestion-missing">❌ 부족: ${s.missing.join(', ')}</div>` : '<div class="suggestion-available">✅ 모든 재료 보유!</div>'}
+        <div class="match-bar-wrap"><div class="match-bar-fill" style="width:${s.matchPct}%"></div></div>
+      </div>
+      ${s.missing.length > 0 ? `
+        <div style="flex-shrink:0">
+          <button onclick="event.stopPropagation();highlightMissingOnMap('${s.missing.join(',')}')" 
+            style="padding:6px 10px;background:rgba(77,150,255,0.1);color:#4D96FF;border:none;border-radius:8px;font-family:'Nunito',sans-serif;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap">
+            📍 마트
+          </button>
+        </div>
+      ` : ''}
+    </div>
+  `).join('');
+}
+
+// ===== GPS SIMULATION =====
+function findNearbyStores() {
+  showToast('GPS로 위치를 확인하고 있어요... 📍', '📍', 'info');
+  setTimeout(() => simulateGPS(), 1000);
+}
+
+function simulateGPS() {
+  const mapArea = document.getElementById('mapArea');
+  mapArea.innerHTML = '';
+
+  // Map grid
+  mapArea.innerHTML = `
+    <div class="map-grid"></div>
+    <!-- Roads horizontal -->
+    <div class="map-road-h" style="top:33%"></div>
+    <div class="map-road-h" style="top:67%"></div>
+    <!-- Roads vertical -->
+    <div class="map-road-v" style="left:30%"></div>
+    <div class="map-road-v" style="left:65%"></div>
+    <!-- Block fills -->
+    <div style="position:absolute;background:rgba(144,238,144,0.25);border-radius:6px;top:5%;left:5%;width:22%;height:25%"></div>
+    <div style="position:absolute;background:rgba(135,206,250,0.3);border-radius:6px;top:37%;left:34%;width:28%;height:24%"></div>
+    <div style="position:absolute;background:rgba(255,218,185,0.4);border-radius:6px;top:5%;left:68%;width:27%;height:20%"></div>
+    <!-- My location -->
+    <div class="my-location-pulse" style="left:48%;top:52%"></div>
+    <div class="my-location-dot" style="left:48%;top:52%"></div>
+    <div style="position:absolute;left:52%;top:38%;background:white;border-radius:6px;padding:3px 7px;font-size:10px;font-weight:700;box-shadow:0 2px 6px rgba(0,0,0,0.12)">📍 내 위치</div>
+  `;
+
+  // Store pins
+  const stores = [
+    { name: '이마트 강남점', emoji: '🏬', color: '#4D96FF', x: 72, y: 18, dist: '0.3km', id: 'store1' },
+    { name: 'GS25 편의점', emoji: '🏪', color: '#FF6B9D', x: 22, y: 60, dist: '0.6km', id: 'store2' },
+    { name: '홈플러스 역삼점', emoji: '🛒', color: '#4CAF50', x: 55, y: 78, dist: '1.1km', id: 'store3' },
+    { name: '제과제빵 재료점', emoji: '🥣', color: '#FFB347', x: 82, y: 55, dist: '1.4km', id: 'store4' },
+  ];
+
+  stores.forEach(store => {
+    const pin = document.createElement('div');
+    pin.className = 'store-pin';
+    pin.style.left = `${store.x}%`;
+    pin.style.top = `${store.y}%`;
+    pin.innerHTML = `
+      <div class="pin-icon" style="background:${store.color}">
+        <span class="pin-emoji">${store.emoji}</span>
+      </div>
+      <div class="pin-label">${store.name}</div>
+      <div class="pin-distance">${store.dist}</div>
+    `;
+    pin.onclick = () => selectStore(store.id);
+    mapArea.appendChild(pin);
+  });
+
+  // Render store list
+  renderStoreList(stores);
+  showToast('근처 마트를 찾았어요! 📍', '🏪');
+}
+
+function renderStoreList(stores) {
+  const missingItems = Array.from(fridgeIngredients.length > 0 ?
+    Object.values(recipeIngredients)
+      .flatMap(r => r.needed)
+      .filter(n => !new Set(fridgeIngredients.map(i => i.name)).has(n)) : []);
+  const uniqueMissing = [...new Set(missingItems)].slice(0, 5);
+
+  const storeData = [
+    { id: 'store1', name: '이마트 강남점', type: '대형마트', emoji: '🏬', dist: '0.3km', items: uniqueMissing.slice(0, 3), has: ['신선 재료', '베이킹 재료', '수입식품'] },
+    { id: 'store2', name: 'GS25 편의점', type: '편의점', emoji: '🏪', dist: '0.6km', items: uniqueMissing.slice(0, 1), has: ['달걀', '우유', '버터'] },
+    { id: 'store3', name: '홈플러스 역삼점', type: '대형마트', emoji: '🛒', dist: '1.1km', items: uniqueMissing.slice(0, 4), has: ['전 재료 구비'] },
+    { id: 'store4', name: '제과제빵 재료점', type: '전문점', emoji: '🥣', dist: '1.4km', items: uniqueMissing, has: ['마카롱 재료', '이스트', '특수 밀가루'] },
+  ];
+
+  const el = document.getElementById('storeList');
+  el.innerHTML = `<div style="font-weight:800;font-size:13px;color:var(--text-dark);margin-bottom:12px;padding:0 4px">🛒 인근 마트 (${storeData.length}곳)</div>` +
+    storeData.map(s => `
+      <div class="store-item" id="${s.id}" onclick="selectStore('${s.id}')">
+        <div class="store-item-header">
+          <span class="store-icon">${s.emoji}</span>
+          <div>
+            <div class="store-name">${s.name}</div>
+            <div class="store-type">${s.type}</div>
+          </div>
+          <span class="store-distance">📍 ${s.dist}</span>
+        </div>
+        ${s.items.length > 0 ? `<div class="store-items-available">✅ 구매 가능: ${s.has.slice(0,2).join(', ')}</div>` : ''}
+        ${s.items.length > 0 ? `<div class="store-missing-items">필요 재료: ${s.items.slice(0,3).join(', ')}</div>` : '<div class="store-items-available">✅ 모든 재료 구비</div>'}
+        <button class="navigate-btn" onclick="event.stopPropagation();navigateTo('${s.name}')">
+          <i class="fas fa-directions"></i> 길 안내
+        </button>
+      </div>
+    `).join('');
+}
+
+function selectStore(id) {
+  document.querySelectorAll('.store-item').forEach(el => el.classList.remove('selected'));
+  const el = document.getElementById(id);
+  if (el) { el.classList.add('selected'); el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+}
+
+function navigateTo(name) {
+  showToast(`${name}으로 길 안내를 시작합니다! 🗺️`, '🗺️', 'info');
+  // In real app: window.open(`https://maps.google.com/?q=${encodeURIComponent(name)}`, '_blank');
+}
+
+function highlightMissingOnMap(missing) {
+  showToast(`"${missing}" 재료를 살 수 있는 마트를 검색합니다! 🔍`, '🛒', 'info');
+  document.getElementById('gpsCard')?.scrollIntoView({ behavior: 'smooth' });
+  simulateGPS();
+}
+
+// ===== VOICE COMMANDS =====
+window.onVoiceCommand = function(cmd) {
+  if (cmd.includes('마트') || cmd.includes('가게') || cmd.includes('GPS')) {
+    findNearbyStores();
+    showToast('인근 마트를 검색합니다! 📍', '📍');
+    return true;
+  }
+  if (cmd.includes('재료') && cmd.includes('추가')) {
+    document.getElementById('newIngredientInput').focus();
+    showToast('재료를 입력해주세요!', '🥄');
+    return true;
+  }
+  if (cmd.includes('기본 재료')) {
+    addPreset();
+    return true;
+  }
+  return false;
+};
+
+// ===== INIT =====
+renderFridge();
+addPreset();
+</script>
+</body>
+</html>

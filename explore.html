@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>탐색 – SweetStep</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" />
+  <style>
+    body { background: var(--warm-white); }
+
+    .explore-header {
+      background: linear-gradient(135deg, #FFF0F7 0%, #FFF9F0 100%);
+      padding: 40px 0 28px;
+      border-bottom: 1px solid rgba(255,107,157,0.12);
+    }
+
+    .explore-header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* ===== COUNTRY FILTER ===== */
+    .country-filter-wrap {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--primary-light) transparent;
+      margin-top: 20px;
+    }
+
+    .country-chip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      background: white;
+      border: 2px solid rgba(255,107,157,0.2);
+      border-radius: 24px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-medium);
+      white-space: nowrap;
+      cursor: pointer;
+      transition: var(--transition);
+      flex-shrink: 0;
+    }
+    .country-chip:hover, .country-chip.active {
+      background: var(--gradient-primary);
+      color: white;
+      border-color: transparent;
+      box-shadow: 0 4px 14px rgba(255,107,157,0.4);
+    }
+
+    /* ===== SWIPE AREA ===== */
+    .swipe-section {
+      padding: 40px 0 20px;
+      position: relative;
+    }
+
+    .swipe-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    .swipe-info {
+      text-align: center;
+      margin-bottom: 24px;
+      color: var(--text-medium);
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .swipe-info i { margin: 0 6px; color: var(--primary); }
+
+    /* CARD SWIPE */
+    .card-deck {
+      position: relative;
+      height: 480px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      touch-action: pan-y;
+    }
+
+    .dessert-card {
+      position: absolute;
+      width: 320px;
+      height: 440px;
+      background: white;
+      border-radius: 28px;
+      box-shadow: 0 16px 48px rgba(0,0,0,0.13);
+      cursor: grab;
+      overflow: hidden;
+      transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+      user-select: none;
+    }
+
+    .dessert-card:active { cursor: grabbing; }
+
+    .dessert-card:nth-child(1) { z-index: 5; }
+    .dessert-card:nth-child(2) { z-index: 4; transform: translateY(16px) scale(0.95); }
+    .dessert-card:nth-child(3) { z-index: 3; transform: translateY(28px) scale(0.90); }
+    .dessert-card:nth-child(4) { z-index: 2; transform: translateY(40px) scale(0.85); }
+
+    .dessert-card.swiped-right {
+      transform: translateX(150%) rotate(20deg) !important;
+      opacity: 0;
+      transition: transform 0.4s ease, opacity 0.4s ease;
+    }
+
+    .dessert-card.swiped-left {
+      transform: translateX(-150%) rotate(-20deg) !important;
+      opacity: 0;
+      transition: transform 0.4s ease, opacity 0.4s ease;
+    }
+
+    .card-img-area {
+      height: 260px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 96px;
+      overflow: hidden;
+    }
+
+    .card-country-badge {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      background: rgba(255,255,255,0.92);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    .card-difficulty {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      padding: 6px 10px;
+      border-radius: 14px;
+      font-size: 11px;
+      font-weight: 700;
+      color: white;
+    }
+
+    .diff-easy { background: #4CAF50; }
+    .diff-medium { background: #FF9800; }
+    .diff-hard { background: #F44336; }
+
+    /* HOVER INFO */
+    .card-hover-info {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(61,43,31,0.9) 0%, transparent 60%);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 20px;
+      color: white;
+    }
+    .dessert-card:hover .card-hover-info { opacity: 1; }
+
+    .hover-origin { font-size: 13px; opacity: 0.8; }
+    .hover-desc { font-size: 14px; line-height: 1.5; margin-top: 6px; }
+
+    .card-info {
+      padding: 20px;
+    }
+
+    .card-name {
+      font-size: 22px;
+      font-weight: 900;
+      color: var(--text-dark);
+      margin-bottom: 6px;
+    }
+
+    .card-tags {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .card-tag {
+      padding: 3px 10px;
+      background: rgba(255,107,157,0.1);
+      color: var(--primary);
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .card-btn {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      border-radius: 14px;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      transition: var(--transition);
+      text-decoration: none;
+      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .card-btn-primary { background: var(--gradient-primary); color: white; }
+    .card-btn-like { background: #FFF0F7; color: var(--primary); border: 1px solid rgba(255,107,157,0.3); }
+    .card-btn-like.liked { background: var(--primary); color: white; }
+
+    /* SWIPE INDICATOR */
+    .swipe-like-indicator {
+      position: absolute;
+      top: 30px;
+      left: 20px;
+      background: #4CAF50;
+      color: white;
+      padding: 8px 18px;
+      border-radius: 20px;
+      font-weight: 900;
+      font-size: 20px;
+      border: 3px solid white;
+      transform: rotate(-10deg);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .swipe-nope-indicator {
+      position: absolute;
+      top: 30px;
+      right: 20px;
+      background: #F44336;
+      color: white;
+      padding: 8px 18px;
+      border-radius: 20px;
+      font-weight: 900;
+      font-size: 20px;
+      border: 3px solid white;
+      transform: rotate(10deg);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* SWIPE BUTTONS */
+    .swipe-btns {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      margin: 16px 0 32px;
+    }
+
+    .swipe-action-btn {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      border: 2px solid;
+      font-size: 22px;
+      cursor: pointer;
+      transition: var(--transition);
+      background: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    .swipe-action-btn.skip { border-color: #F44336; color: #F44336; }
+    .swipe-action-btn.skip:hover { background: #F44336; color: white; transform: scale(1.1); }
+    .swipe-action-btn.like { border-color: #4CAF50; color: #4CAF50; }
+    .swipe-action-btn.like:hover { background: #4CAF50; color: white; transform: scale(1.1); }
+    .swipe-action-btn.super { border-color: #4D96FF; color: #4D96FF; width: 44px; height: 44px; font-size: 18px; }
+    .swipe-action-btn.super:hover { background: #4D96FF; color: white; transform: scale(1.1); }
+
+    /* ===== GRID VIEW ===== */
+    .view-toggle {
+      display: flex;
+      gap: 8px;
+      margin-left: auto;
+    }
+    .view-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,107,157,0.2);
+      background: white;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-medium);
+      transition: var(--transition);
+      font-size: 14px;
+    }
+    .view-btn.active { background: var(--primary); color: white; border-color: transparent; }
+
+    /* GRID VIEW */
+    .desserts-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px 40px;
+    }
+
+    .grid-dessert-card {
+      background: white;
+      border-radius: var(--border-radius);
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+      transition: var(--transition);
+      cursor: pointer;
+    }
+    .grid-dessert-card:hover { transform: translateY(-6px); box-shadow: var(--shadow-hover); }
+
+    .grid-card-img {
+      height: 140px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 56px;
+      position: relative;
+    }
+
+    .grid-card-info {
+      padding: 14px;
+    }
+
+    .grid-card-name { font-weight: 800; font-size: 15px; margin-bottom: 4px; }
+    .grid-card-country { font-size: 12px; color: var(--text-light); font-weight: 600; }
+
+    /* ===== EMPTY STATE ===== */
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      display: none;
+    }
+
+    @media (max-width: 768px) {
+      .desserts-grid { grid-template-columns: repeat(2, 1fr); }
+      .card-deck { height: 400px; }
+      .dessert-card { width: 280px; height: 380px; }
+      .card-img-area { height: 200px; font-size: 72px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <a href="index.html" class="nav-logo">
+    <div class="nav-logo-icon">🍰</div>
+    <span class="nav-logo-text">SweetStep</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="index.html"><i class="fas fa-home"></i> 홈</a></li>
+    <li><a href="explore.html" class="active"><i class="fas fa-globe-asia"></i> 탐색</a></li>
+    <li><a href="recipe.html"><i class="fas fa-book-open"></i> 레시피</a></li>
+    <li><a href="community.html"><i class="fas fa-footprint"></i> 커뮤니티</a></li>
+    <li><a href="inventory.html"><i class="fas fa-box"></i> 냉장고</a></li>
+  </ul>
+  <div class="nav-actions">
+    <a href="inventory.html" class="btn-nav"><i class="fas fa-box"></i> 냉장고</a>
+  </div>
+</nav>
+
+<div class="page-wrapper">
+
+  <!-- EXPLORE HEADER -->
+  <div class="explore-header">
+    <div class="explore-header-inner">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">
+        <div>
+          <div class="badge"><i class="fas fa-globe-asia"></i> 디저트 탐색</div>
+          <h1 class="section-title" style="margin-top:10px">전 세계 <span>달콤함을</span> 발견하세요</h1>
+          <p class="section-subtitle">35개 국가, 200개 레시피 – 카드를 스와이프하거나 목록을 탐색해보세요 ✨</p>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="view-toggle">
+            <button class="view-btn active" id="swipeViewBtn" title="스와이프 뷰"><i class="fas fa-layer-group"></i></button>
+            <button class="view-btn" id="gridViewBtn" title="그리드 뷰"><i class="fas fa-th"></i></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SEARCH -->
+      <div style="margin-top:16px;position:relative;max-width:400px">
+        <i class="fas fa-search" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--text-light)"></i>
+        <input type="text" id="searchInput" placeholder="디저트 또는 나라를 검색하세요..." 
+          style="width:100%;padding:11px 16px 11px 40px;border:1.5px solid rgba(255,107,157,0.25);border-radius:24px;font-family:'Nunito',sans-serif;font-size:14px;outline:none;background:white;transition:var(--transition)"
+          onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='rgba(255,107,157,0.25)'" />
+      </div>
+
+      <!-- COUNTRY FILTER -->
+      <div class="country-filter-wrap" id="countryFilter">
+        <button class="country-chip active" data-country="all">🌍 전체</button>
+        <button class="country-chip" data-country="france">🇫🇷 프랑스</button>
+        <button class="country-chip" data-country="japan">🇯🇵 일본</button>
+        <button class="country-chip" data-country="korea">🇰🇷 한국</button>
+        <button class="country-chip" data-country="italy">🇮🇹 이탈리아</button>
+        <button class="country-chip" data-country="usa">🇺🇸 미국</button>
+        <button class="country-chip" data-country="india">🇮🇳 인도</button>
+        <button class="country-chip" data-country="china">🇨🇳 중국</button>
+        <button class="country-chip" data-country="mexico">🇲🇽 멕시코</button>
+        <button class="country-chip" data-country="uk">🇬🇧 영국</button>
+        <button class="country-chip" data-country="austria">🇦🇹 오스트리아</button>
+        <button class="country-chip" data-country="portugal">🇵🇹 포르투갈</button>
+        <button class="country-chip" data-country="turkey">🇹🇷 터키</button>
+        <button class="country-chip" data-country="greece">🇬🇷 그리스</button>
+        <button class="country-chip" data-country="brazil">🇧🇷 브라질</button>
+        <button class="country-chip" data-country="thailand">🇹🇭 태국</button>
+        <button class="country-chip" data-country="spain">🇪🇸 스페인</button>
+        <button class="country-chip" data-country="germany">🇩🇪 독일</button>
+        <button class="country-chip" data-country="vietnam">🇻🇳 베트남</button>
+        <button class="country-chip" data-country="malaysia">🇲🇾 말레이시아</button>
+        <button class="country-chip" data-country="indonesia">🇮🇩 인도네시아</button>
+        <button class="country-chip" data-country="philippines">🇵🇭 필리핀</button>
+        <button class="country-chip" data-country="singapore">🇸🇬 싱가포르</button>
+        <button class="country-chip" data-country="thailand">🇹🇭 태국</button>
+        <button class="country-chip" data-country="australia">🇦🇺 호주</button>
+        <button class="country-chip" data-country="brazil">🇧🇷 브라질</button>
+        <button class="country-chip" data-country="argentina">🇦🇷 아르헨티나</button>
+        <button class="country-chip" data-country="canada">🇨🇦 캐나다</button>
+        <button class="country-chip" data-country="belgium">🇧🇪 벨기에</button>
+        <button class="country-chip" data-country="russia">🇷🇺 러시아</button>
+        <button class="country-chip" data-country="switzerland">🇨🇭 스위스</button>
+        <button class="country-chip" data-country="sweden">🇸🇪 스웨덴</button>
+        <button class="country-chip" data-country="norway">🇳🇴 노르웨이</button>
+        <button class="country-chip" data-country="finland">🇫🇮 핀란드</button>
+        <button class="country-chip" data-country="morocco">🇲🇦 모로코</button>
+        <button class="country-chip" data-country="egypt">🇪🇬 이집트</button>
+        <button class="country-chip" data-country="lebanon">🇱🇧 레바논</button>
+        <button class="country-chip" data-country="poland">🇵🇱 폴란드</button>
+        <button class="country-chip" data-country="netherlands">🇳🇱 네덜란드</button>
+        <button class="country-chip" data-country="hungary">🇭🇺 헝가리</button>
+        <button class="country-chip" data-country="ukraine">🇺🇦 우크라이나</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SWIPE VIEW -->
+  <div id="swipeView">
+    <div class="swipe-section">
+      <div class="swipe-container">
+        <div class="swipe-info">
+          <i class="fas fa-hand-point-left"></i> 좌우로 스와이프하거나 버튼을 눌러 탐색하세요 <i class="fas fa-hand-point-right"></i>
+        </div>
+        <div class="card-deck" id="cardDeck"></div>
+        <div class="swipe-btns">
+          <button class="swipe-action-btn skip" onclick="swipeCard('left')" title="건너뛰기"><i class="fas fa-times"></i></button>
+          <button class="swipe-action-btn super" onclick="goToRecipe()" title="레시피 보기"><i class="fas fa-book-open"></i></button>
+          <button class="swipe-action-btn like" onclick="swipeCard('right')" title="좋아요"><i class="fas fa-heart"></i></button>
+        </div>
+        <div class="empty-state" id="emptyState">
+          <div style="font-size:80px;margin-bottom:20px">🍰</div>
+          <h3 style="font-size:22px;font-weight:800;color:var(--text-dark);margin-bottom:10px">모든 카드를 다 봤어요!</h3>
+          <p style="color:var(--text-medium);margin-bottom:24px">다른 나라의 디저트를 탐색해보세요</p>
+          <button onclick="resetCards()" class="btn-primary"><i class="fas fa-redo"></i> 다시 탐색하기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GRID VIEW -->
+  <div id="gridView" style="display:none;padding-top:28px">
+    <div class="desserts-grid" id="dessertGrid"></div>
+  </div>
+
+</div>
+
+<!-- MASCOT FLOAT -->
+<div class="mascot-float" id="mascotFloat" title="슈슈에게 물어보기">
+  <img src="images/mascot-chouchou.png" alt="슈슈" />
+</div>
+
+<!-- VOICE BUTTON -->
+<button class="voice-btn" id="voiceBtn" title="음성 제어">
+  <i class="fas fa-microphone"></i>
+</button>
+
+<div class="voice-modal" id="voiceModal">
+  <div class="voice-modal-title"><span>🎤</span> 듣고 있어요!</div>
+  <div class="voice-waveform">
+    <div class="voice-bar"></div><div class="voice-bar"></div>
+    <div class="voice-bar"></div><div class="voice-bar"></div>
+    <div class="voice-bar"></div><div class="voice-bar"></div>
+    <div class="voice-bar"></div>
+  </div>
+  <div class="voice-transcript" id="voiceTranscript">말씀해주세요...</div>
+  <div class="voice-commands">
+    <span class="voice-cmd-chip">다음</span>
+    <span class="voice-cmd-chip">이전</span>
+    <span class="voice-cmd-chip">레시피 보기</span>
+    <span class="voice-cmd-chip">좋아요</span>
+  </div>
+</div>
+
+<div class="toast-container"></div>
+
+<script src="js/common.js"></script>
+<script>
+// ===== DESSERT DATA (200개) =====
+const BG = {
+  fr:'linear-gradient(135deg,#FFE5EC,#FFF0C0)', jp:'linear-gradient(135deg,#FFE5F4,#E5F0FF)',
+  it:'linear-gradient(135deg,#E5F4FF,#FFF0E5)', kr:'linear-gradient(135deg,#FFE5E5,#FFF0D0)',
+  us:'linear-gradient(135deg,#FFF0E5,#FFE5F0)', in:'linear-gradient(135deg,#FFF9E5,#FFE5C0)',
+  cn:'linear-gradient(135deg,#FFE5E5,#E5F0FF)', mx:'linear-gradient(135deg,#FFE5C0,#FFF0D0)',
+  pt:'linear-gradient(135deg,#FFFDE5,#FFE5C0)', tr:'linear-gradient(135deg,#FFF5CC,#FFE0A0)',
+  gr:'linear-gradient(135deg,#FFF9E5,#FFE8B0)', br:'linear-gradient(135deg,#FFE5CC,#F5D5A0)',
+  th:'linear-gradient(135deg,#FFF5CC,#E5FFD0)', es:'linear-gradient(135deg,#FFE5E5,#FFFDE5)',
+  de:'linear-gradient(135deg,#E5D0FF,#FFD5D5)', vn:'linear-gradient(135deg,#FFFDE5,#E5FFD0)',
+  at:'linear-gradient(135deg,#E5D0C0,#D0B090)', uk:'linear-gradient(135deg,#E5F0FF,#F0E5FF)',
+  ma:'linear-gradient(135deg,#FFE8D0,#FFDAB0)', eg:'linear-gradient(135deg,#FFF8D0,#FFE8A0)',
+  lb:'linear-gradient(135deg,#FFE5D0,#FFDCC0)', ar:'linear-gradient(135deg,#E5FFE5,#D0F0D0)',
+  au:'linear-gradient(135deg,#E5F5FF,#D0EAFF)', ca:'linear-gradient(135deg,#FFE5E0,#FFD5C0)',
+  my:'linear-gradient(135deg,#E5FFE5,#FFFAD0)', id:'linear-gradient(135deg,#FFF0D0,#FFE5B0)',
+  ph:'linear-gradient(135deg,#FFE5F0,#FFD5E0)', sg:'linear-gradient(135deg,#E5FFF5,#D0FFE8)',
+  ru:'linear-gradient(135deg,#E5E5FF,#D5D5FF)', pl:'linear-gradient(135deg,#FFE5E5,#FFD5D5)',
+  be:'linear-gradient(135deg,#FFFDE5,#FFF5C0)', ch:'linear-gradient(135deg,#FFE5E5,#F5E5E5)',
+  se:'linear-gradient(135deg,#E5F0FF,#D5E8FF)', no:'linear-gradient(135deg,#E5E5FF,#D0D5FF)',
+  fi:'linear-gradient(135deg,#E5FFF5,#CFFFD5)',
+};
+function makeSlug(name) {
+  return 'auto_' + name.replace(/[^가-힣a-zA-Z0-9]/g,'').toLowerCase().substring(0,20);
+}
+const D = (id,name,emoji,country,ck,flag,diff,tags,origin,desc,time,bgk,recipe) =>
+  ({id,name,emoji,country,countryKey:ck,flag,diff,tags,origin,desc,time,bg:BG[bgk]||BG.fr,
+    recipe: recipe || makeSlug(name)});
+const desserts = [
+// ===== 🇫🇷 프랑스 (18개) =====
+D(1,'크루아상','🥐','프랑스','france','🇫🇷','medium',['페이스트리','버터','구움'],'파리','버터 향 가득한 겹겹이 쌓인 프랑스 정통 페이스트리','2h','fr','croissant'),
+D(2,'마카롱','🎂','프랑스','france','🇫🇷','hard',['아몬드','메랭게','크림'],'파리','알록달록 색깔의 아몬드 메랭게 쿠키, 샌드위치 형태','3h','fr','macaron'),
+D(3,'슈크림','🍰','프랑스','france','🇫🇷','medium',['슈','커스터드','페이스트리'],'파리','바삭한 슈 반죽에 달콤한 커스터드 크림이 가득','2h','fr','choux'),
+D(4,'폰당 오 쇼콜라','🍫','프랑스','france','🇫🇷','medium',['초콜릿','용암','케이크'],'파리','겉은 촉촉하고 속에서 초콜릿이 흘러내리는 용암 케이크','30m','fr','fondant'),
+D(5,'크레이프','🫓','프랑스','france','🇫🇷','easy',['얇은팬케이크','버터','레몬'],'브르타뉴','얇고 부드러운 프랑스 팬케이크, 달콤하거나 짭조름하게 다양하게 즐기는','30m','fr','crepe'),
+D(6,'에클레어','🍫','프랑스','france','🇫🇷','medium',['슈','초콜릿','커스터드'],'파리','슈 반죽에 크림을 채우고 초콜릿으로 덮은 긴 모양 페이스트리','1.5h','fr','eclair'),
+D(7,'밀푀유','🥐','프랑스','france','🇫🇷','hard',['퍼프','바닐라','크림'],'파리','천 겹의 퍼프 페이스트리에 바닐라 크림을 넣은 프랑스 클래식','3h','fr','millefeuille'),
+D(8,'타르트 타탱','🍎','프랑스','france','🇫🇷','medium',['사과','캐러멜','타르트'],'솔로뉴','사과를 캐러멜로 조린 후 뒤집어 굽는 프랑스식 업사이드다운 타르트','1.5h','fr','tartetatin'),
+D(9,'갈레트 데 루아','🥐','프랑스','france','🇫🇷','hard',['아몬드','크림','페이스트리'],'파리','아몬드 크림을 채운 퍼프 페이스트리, 1월 주현절에 먹는 전통 케이크','2.5h','fr','galette'),
+D(10,'마들렌','🍪','프랑스','france','🇫🇷','easy',['조개껍데기','버터','레몬'],'코메르시','버터와 레몬 향이 나는 조개 모양의 촉촉한 프랑스 작은 케이크','45m','fr','madeleine'),
+D(11,'칸넬레','🍮','프랑스','france','🇫🇷','medium',['럼','바닐라','홈통'],'보르도','럼과 바닐라 향의 바삭한 겉면과 쫄깃한 속을 가진 보르도 전통 과자','2h','fr','cannele'),
+D(12,'파리-브레스트','🍩','프랑스','france','🇫🇷','hard',['슈','프랄리네','크림'],'파리','파리-브레스트 자전거 경주를 기념해 만든 링 모양 슈 페이스트리','2.5h','fr','parisbrest'),
+D(13,'사바랭','🍰','프랑스','france','🇫🇷','medium',['럼시럽','크림','과일'],'파리','럼 시럽에 흠뻑 적신 링 모양의 효모 케이크, 크림과 과일로 장식','2h','fr','savarin'),
+D(14,'크로캉부슈','🎂','프랑스','france','🇫🇷','hard',['슈','캐러멜','탑'],'파리','슈크림을 캐러멜로 쌓아 올린 웅장한 프랑스 웨딩 케이크 타워','4h','fr','croquembouche'),
+D(15,'튀일','🍪','프랑스','france','🇫🇷','medium',['아몬드','얇은','구움'],'파리','얇고 바삭한 아몬드 프랑스 쿠키, 기왓장 모양으로 구워 곡선이 아름다운','1h','fr','tuile'),
+D(16,'플로랑탱','🍪','프랑스','france','🇫🇷','medium',['아몬드','캐러멜','초콜릿'],'파리','아몬드와 캐러멜이 박힌 얇은 쿠키, 초콜릿으로 밑면을 코팅한','1h','fr','florentine'),
+D(17,'부셰 드 노엘','🎂','프랑스','france','🇫🇷','hard',['크리스마스','통나무','초콜릿'],'파리','크리스마스 전통 통나무 모양 케이크, 초콜릿 버터크림으로 나무껍질 표현','2.5h','fr','buchedenoel'),
+D(18,'오페라 케이크','🎂','프랑스','france','🇫🇷','hard',['커피','초콜릿','아몬드'],'파리','커피 시럽 적신 아몬드 스폰지에 커피·초콜릿 크림을 켜켜이 쌓은 케이크','3h','fr','operacake'),
+// ===== 🇯🇵 일본 (18개) =====
+D(19,'다이후쿠 모찌','🍡','일본','japan','🇯🇵','medium',['화과자','찹쌀','팥'],'전통','쫄깃한 찹쌀 반죽 안에 달콤한 팥소가 가득한 일본 전통 화과자','1h','jp','mochi'),
+D(20,'당고','🍢','일본','japan','🇯🇵','easy',['꼬치','경단','간장'],'전통','대나무 꼬치에 꿴 쫄깃한 쌀 경단, 달콤한 간장 소스와 함께','45m','jp','dango'),
+D(21,'도라야키','🥞','일본','japan','🇯🇵','easy',['팥소','팬케이크','꿀'],'도쿄','둥글고 폭신한 팬케이크 두 장 사이에 달콤한 팥소를 넣은 일본 과자','40m','jp','dorayaki'),
+D(22,'요칸','🍮','일본','japan','🇯🇵','easy',['팥','한천','묵'],'교토','팥과 한천으로 만든 부드러운 일본 전통 젤리 과자, 교토 특산품','1.5h','jp','yokan'),
+D(23,'안미츠','🍧','일본','japan','🇯🇵','easy',['한천','팥','미츠'],'도쿄','한천 젤리, 팥, 과일을 시럽에 곁들인 일본 전통 빙수 디저트','30m','jp','anmitsu'),
+D(24,'쿠즈키리','🍮','일본','japan','🇯🇵','medium',['칡','흑설탕','쿠즈'],'교토','칡전분으로 만든 투명한 국수 모양 과자에 흑설탕 시럽을 곁들인 여름 디저트','1h','jp','kuzukiri'),
+D(25,'와라비모찌','🍡','일본','japan','🇯🇵','easy',['고사리','키나코','흑밀'],'교토','고사리 전분으로 만든 투명하고 쫄깃한 모찌, 콩가루와 흑설탕 시럽과 함께','45m','jp','warabimochi'),
+D(26,'나마가시','🌸','일본','japan','🇯🇵','hard',['생화과자','팥','정교함'],'전국','계절을 표현한 정교한 일본 생 화과자, 다도에서 차와 함께 먹는','3h','jp','namagashi'),
+D(27,'롤케이크','🍥','일본','japan','🇯🇵','medium',['스폰지','크림','딸기'],'도쿄','부드러운 스폰지에 생크림을 듬뿍 올려 말아낸 일본식 롤케이크','1.5h','jp','rollcake'),
+D(28,'크레이프(하라주쿠)','🫓','일본','japan','🇯🇵','easy',['하라주쿠','딸기','크림'],'도쿄','하라주쿠 스타일로 원뿔형으로 돌돌 말아 각종 토핑을 올린 크레이프','20m','jp','harajukucrepe'),
+D(29,'몽블랑','🌰','일본','japan','🇯🇵','medium',['밤','크림','타르트'],'전국','밤 크림을 국수처럼 짜 올린 일본식 몽블랑, 가을의 대표 디저트','1.5h','jp','montblanc'),
+D(30,'푸딩(푸링)','🍮','일본','japan','🇯🇵','easy',['달걀','커스터드','캐러멜'],'전국','부드럽고 쫄깃한 일본식 캐러멜 커스터드 푸딩, 쇼와 시대부터 사랑받는','1h','jp','japanpudding'),
+D(31,'이치고 다이후쿠','🍓','일본','japan','🇯🇵','medium',['딸기','팥','모찌'],'도쿄','싱싱한 딸기를 팥소와 함께 모찌로 감싼 인기 생화과자','1h','jp','ichigodaifuku'),
+D(32,'쿠키슈','🍪','일본','japan','🇯🇵','medium',['쿠키도','슈','크림'],'전국','쿠키 반죽을 올려 구워 바삭한 식감을 더한 크림이 가득한 슈크림','1.5h','jp','cookiechoux'),
+D(33,'카스테라','🍰','일본','japan','🇯🇵','medium',['포르투갈','스펀지','꿀'],'나가사키','포르투갈에서 전래된 나가사키 전통 꿀 스폰지 케이크','1.5h','jp','castella'),
+D(34,'타이야키','🐟','일본','japan','🇯🇵','easy',['물고기','팥','와플'],'도쿄','물고기 모양 틀에 구운 달콤한 팥소 가득한 일본 대표 길거리 간식','30m','jp','taiyaki'),
+D(35,'아이스 모나카','🍦','일본','japan','🇯🇵','easy',['모나카','아이스','웨이퍼'],'전국','바삭한 웨이퍼 모나카 사이에 아이스크림을 끼워 먹는 여름 간식','20m','jp','icemonaka'),
+D(36,'안판','🍞','일본','japan','🇯🇵','easy',['팥소','빵','아즈키'],'도쿄','부드러운 빵 안에 달콤한 팥소를 넣은 일본 국민 빵, 메이지 시대부터','1h','jp','anpan'),
+// ===== 🇰🇷 한국 (14개) =====
+D(37,'호떡','🥮','한국','korea','🇰🇷','easy',['흑설탕','겨울','간식'],'전국','달콤한 흑설탕이 흘러내리는 한국의 겨울 대표 간식','40m','kr','hotteok'),
+D(38,'약과','🍯','한국','korea','🇰🇷','medium',['전통','꿀','한과'],'고려','밀가루와 참기름으로 반죽하여 튀긴 후 꿀에 담근 한국 전통 한과','2h','kr','yakgwa'),
+D(39,'화전','🌸','한국','korea','🇰🇷','easy',['꽃','찹쌀','봄'],'전통','찹쌀 반죽 위에 꽃잎을 올려 지진 한국 전통 꽃 부침개','45m','kr','hwajeon'),
+D(40,'식혜','🥤','한국','korea','🇰🇷','medium',['식혜','엿기름','밥'],'전통','엿기름으로 삭힌 달콤한 한국 전통 쌀 음료, 설날과 추석의 필수 음식','3h','kr','sikhye'),
+D(41,'수정과','🫖','한국','korea','🇰🇷','easy',['계피','생강','곶감'],'전통','계피와 생강으로 끓인 국물에 곶감을 넣은 달콤 매콤한 한국 전통 음료','40m','kr','sujeonggwa'),
+D(42,'팥빙수','🍧','한국','korea','🇰🇷','easy',['빙수','팥','얼음'],'전국','곱게 간 얼음 위에 달콤한 팥, 떡, 과일을 올린 한국의 여름 대표 디저트','20m','kr','patbingsu'),
+D(43,'인절미','🍡','한국','korea','🇰🇷','medium',['찹쌀','콩가루','떡'],'전통','찹쌀로 만든 쫄깃한 떡에 노란 콩가루를 골고루 묻힌 한국 전통 떡','1.5h','kr','injeolmi'),
+D(44,'경단','🟤','한국','korea','🇰🇷','easy',['찹쌀','경단','고물'],'전통','찹쌀가루로 빚어 삶은 동글동글한 경단, 다양한 고물을 묻혀 완성','1h','kr','gyeongdan'),
+D(45,'송편','🌕','한국','korea','🇰🇷','medium',['추석','쌀','소나무'],'전통','추석에 솔잎을 깔고 쪄낸 반달 모양 쌀 떡, 다양한 소로 속을 채운','2h','kr','songpyeon'),
+D(46,'약식','🍚','한국','korea','🇰🇷','medium',['찹쌀','밤','대추'],'전통','찹쌀에 밤·대추·잣을 넣고 간장으로 달콤하게 조린 한국 전통 약밥','2.5h','kr','yaksik'),
+D(47,'대추란','🟤','한국','korea','🇰🇷','easy',['대추','견과류','한과'],'전통','대추를 씨를 빼고 견과류와 꿀을 채워 돌돌 만 달콤한 한과','1h','kr','daechuran'),
+D(48,'오란다','🍯','한국','korea','🇰🇷','medium',['쌀과자','캐러멜','겨울'],'전통','튀긴 쌀 과자에 달콤한 캐러멜을 입혀 굳힌 바삭한 한국 전통 과자','1.5h','kr','oranda'),
+D(49,'개성주악','🍩','한국','korea','🇰🇷','medium',['개성','찹쌀','꿀'],'개성','찹쌀가루를 막걸리로 반죽해 튀긴 후 꿀에 버무린 개성 전통 한과','2h','kr','kaesungjuak'),
+D(50,'흑임자 라테','🖤','한국','korea','🇰🇷','easy',['흑임자','크림','현대한과'],'전국','고소한 흑임자 크림을 듬뿍 올린 현대식 한국 디저트 음료','15m','kr','blacksesame'),
+// ===== 🇮🇹 이탈리아 (12개) =====
+D(51,'티라미수','🍮','이탈리아','italy','🇮🇹','easy',['커피','마스카포네','레이디핑거'],'베네토','에스프레소와 마스카포네 치즈의 완벽한 조화','30m','it','tiramisu'),
+D(52,'판나코타','🍮','이탈리아','italy','🇮🇹','easy',['젤리','크림','바닐라'],'피에몬테','부드럽고 실키한 이탈리아식 크림 젤리 디저트','2h+','it','pannacotta'),
+D(53,'카놀리','🍥','이탈리아','italy','🇮🇹','medium',['리코타','튜브','시칠리아'],'시칠리아','바삭한 튜브 모양 반죽에 달콤한 리코타 크림을 채운 시칠리아 디저트','2h','it','cannoli'),
+D(54,'젤라또','🍦','이탈리아','italy','🇮🇹','medium',['아이스크림','밀도','과일'],'피렌체','일반 아이스크림보다 밀도 높고 진한 이탈리아 전통 아이스크림','2h','it','gelato'),
+D(55,'파네토네','🍞','이탈리아','italy','🇮🇹','hard',['크리스마스','건포도','밀라노'],'밀라노','건포도와 오렌지 껍질이 들어간 이탈리아 크리스마스 전통 케이크 빵','6h','it','panettone'),
+D(56,'리조토 돌체','🍚','이탈리아','italy','🇮🇹','medium',['쌀','마스카포네','레몬'],'롬바르디아','부드러운 리조토에 마스카포네를 넣어 달콤하게 완성한 디저트 리조토','45m','it','risottodolce'),
+D(57,'부디노','🍮','이탈리아','italy','🇮🇹','easy',['초콜릿','크림','디저트'],'전국','진한 초콜릿 크림으로 만든 이탈리아 전통 푸딩 디저트','1h','it','budino'),
+D(58,'스트루폴리','🍩','이탈리아','italy','🇮🇹','medium',['꿀','프리터','크리스마스'],'나폴리','꿀을 입힌 이탈리아 크리스마스 튀김 반죽 볼, 알록달록 장식이 특징','1.5h','it','struffoli'),
+D(59,'크로스타타','🥧','이탈리아','italy','🇮🇹','easy',['잼','타르트','파이'],'전국','달콤한 잼을 채운 이탈리아 전통 타르트, 격자 무늬가 아름다운','1.5h','it','crostata'),
+D(60,'조폴리','🍩','이탈리아','italy','🇮🇹','easy',['베네치아','튀김','리코타'],'베네치아','리코타 치즈로 만든 카니발 튀김 과자, 슈가 파우더를 솔솔 뿌려','1h','it','zeppole'),
+D(61,'세믈리포','🍰','이탈리아','italy','🇮🇹','hard',['시칠리아','리코타','마지판'],'팔레르모','리코타와 마지판으로 화려하게 장식한 시칠리아 전통 케이크','4h','it','cassata'),
+D(62,'아마레티','🍪','이탈리아','italy','🇮🇹','easy',['아몬드','머랭','쿠키'],'사로노','아몬드와 살구씨를 갈아 만든 이탈리아 전통 크리스피 쿠키','1h','it','amaretti'),
+// ===== 🇺🇸 미국 (10개) =====
+D(63,'컵케이크','🧁','미국','usa','🇺🇸','easy',['버터크림','파티','장식'],'미국','화려한 버터크림 프로스팅으로 장식된 달콤한 미국식 소형 케이크','50m','us','cupcake'),
+D(64,'브라우니','🍫','미국','usa','🇺🇸','easy',['초콜릿','호두','촉촉함'],'뉴욕','촉촉하고 진한 초콜릿 브라우니, 호두를 넣으면 더 맛있는','45m','us','brownie'),
+D(65,'뉴욕 치즈케이크','🍰','미국','usa','🇺🇸','medium',['크림치즈','뉴욕','진한'],'뉴욕','진하고 크리미한 크림치즈가 듬뿍 들어간 뉴욕 스타일 치즈케이크','3h','us','nycheesecake'),
+D(66,'애플 파이','🍎','미국','usa','🇺🇸','medium',['사과','계피','파이'],'전통','황금빛 크러스트에 계피 향 가득한 사과 필링이 든 미국의 국민 파이','2h','us','applepie'),
+D(67,'초콜릿 칩 쿠키','🍪','미국','usa','🇺🇸','easy',['초코칩','버터','쫄깃'],'미국','바삭한 가장자리와 쫄깃한 중심을 가진 미국 최고 인기 쿠키','1h','us','chocolatechipcookie'),
+D(68,'도넛','🍩','미국','usa','🇺🇸','medium',['글레이즈','링','튀김'],'뉴욕','달콤한 글레이즈 코팅의 링 모양 튀김 반죽, 다양한 토핑으로 즐기는','1.5h','us','donut'),
+D(69,'피넛버터 쿠키','🥜','미국','usa','🇺🇸','easy',['땅콩버터','포크','격자'],'미국','포크로 격자 무늬를 낸 바삭하고 고소한 미국 전통 땅콩버터 쿠키','1h','us','peanutbuttercookie'),
+D(70,'레드 벨벳 케이크','🎂','미국','usa','🇺🇸','medium',['레드','크림치즈','벨벳'],'미국 남부','선명한 빨간 스폰지에 크림치즈 프로스팅이 가득한 미국 남부 케이크','2h','us','redvelvet'),
+D(71,'스모어','🍫','미국','usa','🇺🇸','easy',['마시멜로','그레이엄','캠핑'],'미국','구운 마시멜로와 초콜릿을 그레이엄 크래커 사이에 끼운 캠핑 간식','15m','us','smore'),
+D(72,'키 라임 파이','🍋','미국','usa','🇺🇸','easy',['라임','크림','파이'],'플로리다','상큼한 키 라임 즙을 넣은 플로리다 전통 크리미 파이','1.5h','us','keylimepie'),
+// ===== 🇨🇳 중국 (10개) =====
+D(73,'탕후루','🍡','중국','china','🇨🇳','easy',['설탕코팅','꼬치','길거리'],'베이징','과일을 꼬치에 꿰어 바삭한 설탕 코팅을 입힌 중국 길거리 음식','30m','cn','tanghulu'),
+D(74,'위에빙','🥮','중국','china','🇨🇳','medium',['중추절','팥','연두부'],'전통','중추절에 먹는 둥근 모양의 중국 전통 케이크, 연꽃씨 페이스트가 가득','2h','cn','mooncake'),
+D(75,'유자우','🍩','중국','china','🇨🇳','easy',['유탸오','튀김','아침'],'전국','중국 아침 식사의 단짝, 바삭하고 기다란 튀김 반죽 스틱','30m','cn','youtiao'),
+D(76,'팔보죽','🍚','중국','china','🇨🇳','easy',['팔보','견과','달콤죽'],'전통','여덟 가지 귀한 재료가 들어간 달콤한 중국 전통 죽 디저트','1.5h','cn','babaozhou'),
+D(77,'홍도우탕','🍮','중국','china','🇨🇳','easy',['팥','달콤','시럽'],'전국','달콤한 팥을 시럽에 조린 중국 전통 디저트 수프, 뜨겁게 또는 차갑게','1h','cn','hongdoutang'),
+D(78,'마화','🍩','중국','china','🇨🇳','easy',['참깨','꽈배기','튀김'],'전통','참깨를 묻힌 달콤한 중국 전통 꽈배기 튀김 과자','45m','cn','mahua'),
+D(79,'류지우탕원','🟤','중국','china','🇨🇳','easy',['탕원','참깨','달콤국물'],'상하이','달콤한 참깨 소가 들어간 찹쌀 경단을 시럽에 담근 원소절 음식','1h','cn','tangyuan'),
+D(80,'싱런두부','🍮','중국','china','🇨🇳','easy',['아몬드','두부','한천'],'베이징','아몬드 향의 부드러운 중국식 두부 디저트, 달콤한 시럽에 담근','1h','cn','xingrenpudding'),
+D(81,'단가오','🎂','중국','china','🇨🇳','medium',['증기','달걀','케이크'],'홍콩','달걀과 설탕으로 만든 포슬포슬한 중국식 스팀 케이크, 홍콩 인기 간식','1h','cn','dangao'),
+D(82,'조산타오','🍑','중국','china','🇨🇳','hard',['복숭아','만두피','팥'],'전통','복숭아 모양으로 빚은 화려한 중국 전통 생일 만두, 수명을 상징','2.5h','cn','shoubao'),
+// ===== 🇮🇳 인도 (8개) =====
+D(83,'굴랍 자문','🍯','인도','india','🇮🇳','medium',['장미수','시럽','우유'],'전통','장미수 시럽에 담긴 부드러운 우유 반죽 볼','1.5h','in','gulabjamun'),
+D(84,'할와','🍮','인도','india','🇮🇳','easy',['당근','기','설탕'],'펀자브','당근을 기(정제버터)에 볶아 설탕과 우유로 달콤하게 조린 인도 전통 디저트','1.5h','in','halwa'),
+D(85,'쿨피','🍦','인도','india','🇮🇳','easy',['아이스크림','피스타치오','장미'],'무굴','아이스크림보다 밀도 높고 진한 인도 전통 냉동 디저트, 원뿔 모양','2h+','in','kulfi'),
+D(86,'라스굴라','🤍','인도','india','🇮🇳','medium',['치나','시럽','스폰지'],'콜카타','스펀지 같은 치나 볼을 설탕 시럽에 담근 인도 동부 전통 디저트','2h','in','rasgulla'),
+D(87,'바르피','🍬','인도','india','🇮🇳','easy',['우유','설탕','피스타치오'],'전국','진한 우유를 졸여 굳힌 달콤한 인도 전통 과자, 다양한 견과류 장식','1.5h','in','barfi'),
+D(88,'자레비','🍩','인도','india','🇮🇳','medium',['꽃모양','튀김','시럽'],'전국','꽃 모양으로 짜낸 반죽을 튀겨 달콤한 시럽에 담근 인도 전통 간식','1h','in','jalebi'),
+D(89,'케세르 페다','🟡','인도','india','🇮🇳','easy',['사프란','우유','둥근'],'마하라슈트라','진한 우유에 사프란을 넣어 향기롭게 만든 달콤한 인도 전통 과자','1.5h','in','kesarpeda'),
+D(90,'모달카','🌸','인도','india','🇮🇳','medium',['코코넛','쌀','가네샤'],'마하라슈트라','쌀가루 반죽에 달콤한 코코넛과 흑설탕 소를 넣은 가네샤 축제 음식','1.5h','in','modak'),
+// ===== 🇲🇽 멕시코 (6개) =====
+D(91,'추로스','🍩','멕시코','mexico','🇲🇽','easy',['계피설탕','초콜릿','튀김'],'스페인/멕시코','바삭하고 달콤한 계피 설탕 도넛 스틱, 초콜릿 소스와 함께','30m','mx','churros'),
+D(92,'트레스 레체스','🎂','멕시코','mexico','🇲🇽','medium',['세가지우유','촉촉','케이크'],'멕시코','세 가지 우유에 흠뻑 적신 촉촉하기로 유명한 멕시코 전통 케이크','2h','mx','tresleces'),
+D(93,'플란','🍮','멕시코','mexico','🇲🇽','easy',['캐러멜','커스터드','달걀'],'멕시코','달콤한 캐러멜 소스가 흐르는 부드러운 멕시코식 커스터드 푸딩','2h','mx','flan'),
+D(94,'비리야','🍩','멕시코','mexico','🇲🇽','easy',['벌집','도넛','설탕'],'멕시코','벌집 모양의 달콤한 멕시코 전통 튀김 도넛, 설탕 시럽을 뿌려서','45m','mx','buñuelo'),
+D(95,'안테케란','🍰','멕시코','mexico','🇲🇽','medium',['호두','구아바','캔디'],'멕시코','호두와 구아바 페이스트를 이용한 멕시코 전통 달콤한 과자','1h','mx','cajeta'),
+D(96,'판 둘세','🍞','멕시코','mexico','🇲🇽','medium',['달콤한빵','컨차','멕시코빵'],'멕시코','조개 무늬 설탕 토핑이 올라간 멕시코의 대표 달콤한 빵, 콘차','1.5h','mx','concha'),
+// ===== 🇵🇹 포르투갈 (5개) =====
+D(97,'에그 타르트','🥧','포르투갈','portugal','🇵🇹','medium',['커스터드','퍼프','리스본'],'리스본','바삭한 퍼프 페이스트리에 부드러운 커스터드 크림이 채워진 국민 간식','1.5h','pt','eggtart'),
+D(98,'파스텔 데 나타','🥧','포르투갈','portugal','🇵🇹','medium',['크림','타르트','시나몬'],'리스본','에그 타르트의 원조, 계피 향이 진하고 바삭한 포르투갈 정통 타르트','1.5h','pt','pastelnata'),
+D(99,'아로스 도체','🍚','포르투갈','portugal','🇵🇹','easy',['쌀','우유','계피'],'포르투갈','레몬과 계피 향의 달콤한 포르투갈 전통 라이스 푸딩','1h','pt','arrozdoce'),
+D(100,'팜 드 로','🍰','포르투갈','portugal','🇵🇹','medium',['아몬드','로','케이크'],'아베이루','달걀 노른자와 설탕으로 만든 달콤하고 촉촉한 포르투갈 전통 케이크','1.5h','pt','ovosmoies'),
+D(101,'레이아우','🍮','포르투갈','portugal','🇵🇹','easy',['달걀','설탕','실같은'],'포르투갈','달걀 노른자로 만든 실처럼 가는 포르투갈 전통 디저트 장식','1h','pt','fiosdeovos'),
+// ===== 🇹🇷 터키 (6개) =====
+D(102,'바클라바','🍯','터키','turkey','🇹🇷','medium',['필로','견과류','꿀'],'이스탄불','얇은 필로 반죽과 꿀에 절인 견과류를 켜켜이 쌓아 구운 중동 전통 디저트','2h','tr','baklava'),
+D(103,'쿠네페','🧀','터키','turkey','🇹🇷','medium',['치즈','카다이프','시럽'],'가지안텝','실처럼 얇은 반죽 사이에 치즈를 넣고 구운 후 시럽을 뿌린 터키 디저트','1.5h','tr','kunefe'),
+D(104,'로쿰','🟣','터키','turkey','🇹🇷','medium',['젤리','장미','피스타치오'],'이스탄불','장미수와 피스타치오를 넣은 쫄깃한 터키 전통 젤리 과자, 터키쉬 딜라이트','2h','tr','lokum'),
+D(105,'아쉬레','🍚','터키','turkey','🇹🇷','easy',['밀','견과류','아슈레'],'터키','밀, 견과류, 과일을 함께 끓인 노아의 방주를 기념하는 달콤한 죽','2h','tr','asure'),
+D(106,'카이마클리 호샤프','🍑','터키','turkey','🇹🇷','easy',['과일','크림','시럽'],'아나톨리아','클로티드 크림과 설탕에 조린 과일을 곁들인 터키 전통 디저트','45m','tr','kaymaklihosaf'),
+D(107,'레베비','🍮','터키','turkey','🇹🇷','easy',['우유','계피','달콤'],'터키','부드러운 우유 푸딩에 계피를 뿌린 터키 전통 달콤한 디저트','45m','tr','sutlac'),
+// ===== 🇬🇷 그리스 (5개) =====
+D(108,'루쿠마데스','🍩','그리스','greece','🇬🇷','easy',['꿀','계피','튀김도넛'],'고대 그리스','꿀과 계피를 뿌린 그리스 전통 튀김 도넛 볼, 세계 가장 오래된 디저트','40m','gr','loukoumades'),
+D(109,'갈락토부레코','🥧','그리스','greece','🇬🇷','medium',['세몰리나','커스터드','필로'],'그리스','세몰리나 커스터드를 필로 반죽에 싸서 시럽을 뿌린 그리스 전통 파이','2h','gr','galaktoboureko'),
+D(110,'메로필로','🍯','그리스','greece','🇬🇷','easy',['꿀','요거트','호두'],'그리스','그리스 요거트에 꿀과 호두를 곁들인 심플하고 건강한 그리스 디저트','10m','gr','greekyoghurt'),
+D(111,'코우라비에데스','🍪','그리스','greece','🇬🇷','easy',['아몬드','버터','슈가파우더'],'그리스','버터와 아몬드로 만든 눈처럼 하얀 슈가파우더를 입힌 그리스 쿠키','1.5h','gr','kourabiedes'),
+D(112,'디폴로','🍩','그리스','greece','🇬🇷','medium',['튀김','꿀','견과'],'그리스','꿀에 담근 그리스 전통 크리스마스 튀김 쿠키, 계피와 참깨 향이 가득','1.5h','gr','diples'),
+// ===== 🇧🇷 브라질 (5개) =====
+D(113,'브리가데이루','🍫','브라질','brazil','🇧🇷','easy',['초콜릿','연유','트러플'],'브라질','연유와 코코아로 만든 브라질 전통 초콜릿 트러플, 파티의 필수 간식','30m','br','brigadeiro'),
+D(114,'콰인딩','🌟','브라질','brazil','🇧🇷','easy',['코코넛','달걀','미니타르트'],'바이아','달걀 노른자와 코코넛으로 만든 황금빛 미니 타르트, 노란색이 눈에 띄는','1.5h','br','quindim'),
+D(115,'로미아','🍰','브라질','brazil','🇧🇷','medium',['비스킷','크림','레몬'],'브라질','비스킷과 레몬 크림을 켜켜이 쌓은 브라질 인기 냉장 케이크','2h','br','tortalimao'),
+D(116,'쿠자우','🍮','브라질','brazil','🇧🇷','easy',['커스터드','코코넛','브라질'],'브라질','달걀과 코코넛으로 만든 브라질 전통 커스터드 디저트','1h','br','queijadinhas'),
+D(117,'에스파냐 케이크','🎂','브라질','brazil','🇧🇷','medium',['초콜릿','스폰지','크림'],'상파울루','촉촉한 초콜릿 스폰지에 풍성한 크림을 올린 브라질식 케이크','2h','br','bolodechocolate'),
+// ===== 🇹🇭 태국 (5개) =====
+D(118,'망고 스티키 라이스','🥭','태국','thailand','🇹🇭','easy',['망고','찹쌀','코코넛'],'태국','달콤한 코코넛 밀크를 끼얹은 찹쌀에 신선한 망고를 올린 태국 인기 디저트','1h','th','mangostickyrice'),
+D(119,'로티','🫓','태국','thailand','🇹🇭','easy',['로티','바나나','콘덴스밀크'],'방콕','바삭하게 구운 납작 빵 위에 바나나와 콘덴스밀크를 얹은 태국 길거리 간식','20m','th','rothai'),
+D(120,'카놈 차이','🌿','태국','thailand','🇹🇭','medium',['코코넛','쌀','열대'],'태국','코코넛 크림과 쌀가루로 만든 알록달록한 태국 전통 소형 케이크','1.5h','th','khanom'),
+D(121,'타코','🍮','태국','thailand','🇹🇭','easy',['판단','코코넛','젤리'],'태국','판단 잎 향의 코코넛 젤리를 담은 태국 전통 미니 타르트 디저트','1h','th','thaotaako'),
+D(122,'크레이프 롤','🥞','태국','thailand','🇹🇭','easy',['타이크레이프','판단','코코넛'],'방콕','판단 향의 얇은 크레이프에 코코넛 크림을 올린 태국식 디저트 롤','30m','th','thairolecrepe'),
+// ===== 🇪🇸 스페인 (5개) =====
+D(123,'크레마 카탈라나','🍮','스페인','spain','🇪🇸','easy',['커스터드','캐러멜','카탈루냐'],'카탈루냐','크림 브륄레의 스페인 버전, 커스터드 위에 황금빛 캐러멜을 입힌 디저트','1h','es','cremacat'),
+D(124,'투론','🍬','스페인','spain','🇪🇸','medium',['아몬드','꿀','누가'],'히호나','아몬드와 꿀로 만든 스페인 전통 크리스마스 누가 과자, 딱딱한 것과 부드러운 것','2h','es','turron'),
+D(125,'폴보론','🍪','스페인','spain','🇪🇸','easy',['라드','밀가루','아몬드'],'안달루시아','돼지기름으로 만들어 입에서 사르르 녹는 스페인 전통 크럼블 쿠키','1h','es','polvoron'),
+D(126,'판 데 무에르토','🍞','스페인','spain','🇪🇸','medium',['망자의날','오렌지','아니스'],'멕시코/스페인','망자의 날 먹는 오렌지 향의 달콤한 멕시코 전통 빵, 뼈 모양 장식이 특징','2h','es','pandemuerto'),
+D(127,'마사판','🟡','스페인','spain','🇪🇸','easy',['아몬드','설탕','마지판'],'톨레도','달콤한 아몬드 페이스트를 빚어 만든 스페인 전통 마지판 과자','1.5h','es','marzipan'),
+// ===== 🇩🇪 독일 (5개) =====
+D(128,'블랙 포레스트 케이크','🎂','독일','germany','🇩🇪','hard',['체리','크림','초콜릿'],'슈바르츠발트','초콜릿 스폰지·휘핑크림·체리가 층층이 쌓인 독일의 전통 케이크','3h','de','blackforest'),
+D(129,'슈톨렌','🥖','독일','germany','🇩🇪','hard',['크리스마스','건과일','마지판'],'드레스덴','건과일과 견과류, 마지판을 가득 넣어 발효시킨 독일 크리스마스 전통 빵','4h','de','stollen'),
+D(130,'자허토르테','🎂','독일','germany','🇩🇪','hard',['살구잼','초콜릿','빈'],'빈 (오스트리아)','살구잼을 바르고 초콜릿 글라사쥬로 덮은 빈 전통 케이크','3h','de','sachertorte'),
+D(131,'바움쿠헨','🎂','독일','germany','🇩🇪','hard',['나이테','스피트','케이크'],'독일','회전 꼬챙이에 반죽을 겹겹이 구워 나이테 무늬가 생기는 독일 전통 케이크','4h','de','baumkuchen'),
+D(132,'베를리너','🍩','독일','germany','🇩🇪','medium',['잼','튀김','도넛'],'베를린','달콤한 잼을 채운 부드러운 독일식 튀김 도넛, 베를린의 카니발 음식','1.5h','de','berliner'),
+// ===== 🇻🇳 베트남 (5개) =====
+D(133,'체 바나나','🍌','베트남','vietnam','🇻🇳','easy',['바나나','코코넛','수프'],'베트남','코코넛 밀크에 바나나를 넣어 달콤하게 끓인 베트남 전통 디저트 수프','20m','vn','chebanana'),
+D(134,'반 흐엔','🍡','베트남','vietnam','🇻🇳','medium',['바나나잎','찹쌀','코코넛'],'하노이','바나나 잎에 싸서 찐 코코넛 찹쌀 케이크, 베트남 설날 전통 음식','2h','vn','banhchung'),
+D(135,'체 다우 도','🟤','베트남','vietnam','🇻🇳','easy',['팥','코코넛','달콤수프'],'베트남','달콤한 팥 코코넛 수프, 뜨겁게 또는 얼음을 넣어 차갑게 즐기는','1h','vn','chedaudo'),
+D(136,'반 보 로','🍮','베트남','vietnam','🇻🇳','medium',['타피오카','코코넛','젤리'],'호치민','타피오카와 코코넛 크림의 달콤한 레이어 젤리 디저트','1.5h','vn','banhbolo'),
+D(137,'케오 다우 피엔','🍬','베트남','vietnam','🇻🇳','easy',['땅콩','코코넛','사탕'],'베트남','코코넛과 땅콩을 넣어 만든 달콤하고 바삭한 베트남 전통 사탕','1h','vn','keodauphong'),
+// ===== 🇲🇾 말레이시아 (4개) =====
+D(138,'온데온데','🟢','말레이시아','malaysia','🇲🇾','easy',['판단','야자설탕','코코넛'],'전통','판단 향의 초록 찹쌀 경단에 야자 설탕이 터지는 말레이시아 전통 간식','45m','my','ondeh'),
+D(139,'쿠에 라피스','🌈','말레이시아','malaysia','🇲🇾','hard',['레이어','코코넛','쌀가루'],'사라왁','무지개 색깔의 켜켜이 쌓인 말레이시아 전통 레이어 케이크','3h','my','kuehlapislapis'),
+D(140,'카야 토스트','🍞','말레이시아','malaysia','🇲🇾','easy',['카야잼','버터','토스트'],'싱가포르/말레이시아','코코넛 잼(카야)과 버터를 듬뿍 바른 말레이시아·싱가포르 국민 아침 간식','15m','my','kayatoast'),
+D(141,'아이스 카창','🍧','말레이시아','malaysia','🇲🇾','easy',['빙수','팥','코코넛'],'말레이시아','다양한 토핑과 시럽으로 화려하게 장식한 말레이시아 전통 빙수 디저트','20m','my','aiskacang'),
+// ===== 🇮🇩 인도네시아 (4개) =====
+D(142,'다다르 굴룽','🟢','인도네시아','indonesia','🇮🇩','easy',['판단','코코넛','크레이프'],'자바','판단 잎으로 초록빛을 낸 얇은 크레이프에 코코넛 속을 채워 만 인도네시아 간식','45m','id','dadar'),
+D(143,'마르타박','🥞','인도네시아','indonesia','🇮🇩','medium',['달걀','연유','바나나'],'인도네시아','두꺼운 팬케이크 안에 바나나와 초콜릿을 넣어 구운 인도네시아 길거리 음식','1h','id','martabak'),
+D(144,'클라폰','🟤','인도네시아','indonesia','🇮🇩','easy',['코코넛','야자설탕','찹쌀'],'자바','코코넛과 야자 설탕으로 속을 채운 인도네시아 전통 찹쌀 경단','1h','id','klepon'),
+D(145,'설래브','🍮','인도네시아','indonesia','🇮🇩','easy',['생강','쌀가루','달콤'],'인도네시아','생강 시럽에 쌀가루 경단을 넣은 따뜻하고 달콤한 인도네시아 수프','30m','id','wedang'),
+// ===== 🇵🇭 필리핀 (4개) =====
+D(146,'할로할로','🍧','필리핀','philippines','🇵🇭','easy',['빙수','연유','다양토핑'],'마닐라','다양한 콩, 젤리, 과일을 넣은 화려하고 달콤한 필리핀 빙수 디저트','20m','ph','halohalo'),
+D(147,'레체 플란','🍮','필리핀','philippines','🇵🇭','medium',['달걀','캐러멜','커스터드'],'필리핀','진한 달걀 노른자로 만든 밀도 높은 필리핀식 캐러멜 커스터드 푸딩','2h','ph','lecheplan'),
+D(148,'비빙카','🍞','필리핀','philippines','🇵🇭','easy',['쌀가루','코코넛','크리스마스'],'마닐라','쌀가루와 코코넛으로 만든 필리핀 크리스마스 전통 케이크','1h','ph','bibingka'),
+D(149,'폴보론','🍪','필리핀','philippines','🇵🇭','easy',['밀가루','버터','설탕'],'마닐라','구운 밀가루와 버터로 만든 입에서 사르르 녹는 필리핀 전통 쇼트브레드','1h','ph','polvoron'),
+// ===== 🇬🇧 영국 (4개) =====
+D(150,'스티키 토피 푸딩','🍮','영국','uk','🇬🇧','medium',['대추','토피','크림'],'잉글랜드','대추 스펀지 케이크에 따뜻한 토피 소스를 뿌린 영국 전통 디저트','1.5h','uk','stickytoffee'),
+D(151,'에톤 메스','🍓','영국','uk','🇬🇧','easy',['머랭','딸기','크림'],'이튼','부서진 머랭과 딸기, 크림을 섞은 화려한 영국 전통 여름 디저트','30m','uk','etonmess'),
+D(152,'빅토리아 샌드위치','🎂','영국','uk','🇬🇧','easy',['잼','크림','스폰지'],'영국','딸기 잼과 크림을 샌드위치한 빅토리아 여왕이 사랑한 클래식 케이크','1.5h','uk','victoriasponge'),
+D(153,'삼바','🍰','영국','uk','🇬🇧','hard',['스폰지','잼','커스터드'],'영국','레이어드 스폰지에 잼·커스터드·크림을 쌓고 과일로 장식한 영국 전통 디저트','2h','uk','trifle'),
+// ===== 🇦🇹 오스트리아 (3개) =====
+D(154,'자허토르테(오스트리아)','🎂','오스트리아','austria','🇦🇹','hard',['살구잼','초콜릿','빈'],'빈','살구잼과 초콜릿 글라사쥬의 오스트리아 빈 전통 케이크, 1832년 탄생','3h','at','sachertorte'),
+D(155,'아펠슈트루델','🥐','오스트리아','austria','🇦🇹','medium',['사과','계피','필로'],'빈','얇은 필로 반죽에 사과와 계피를 넣어 돌돌 만 오스트리아 전통 과자','2h','at','apfelstrudel'),
+D(156,'구겔호프','🎂','오스트리아','austria','🇦🇹','medium',['링케이크','건포도','럼'],'빈','왕관 모양 틀에 구운 독특한 발효 케이크, 건포도와 럼이 들어간 전통 과자','2.5h','at','gugelhupf'),
+// ===== 🇲🇦 모로코 (3개) =====
+D(157,'코르네 드 가젤','🌙','모로코','morocco','🇲🇦','medium',['아몬드','오렌지꽃','초승달'],'모로코','오렌지꽃 향의 아몬드 페이스트를 초승달 모양 반죽에 넣어 구운 모로코 전통 쿠키','2h','ma','gazellecornes'),
+D(158,'바스티야','🥐','모로코','morocco','🇲🇦','hard',['필로','아몬드','슈가파우더'],'페스','아몬드와 달걀을 필로 반죽에 싸 구운 달콤 짭짤한 모로코 전통 파이','3h','ma','bastilla'),
+D(159,'셔바키아','🍯','모로코','morocco','🇲🇦','medium',['꽃모양','참깨','꿀'],'모로코','참깨를 묻힌 꽃 모양 튀김 과자에 꿀을 듬뿍 바른 라마단 전통 간식','2h','ma','chebakia'),
+// ===== 🇦🇷 아르헨티나 (3개) =====
+D(160,'알파호레스','🍪','아르헨티나','argentina','🇦🇷','easy',['둘체','코코넛','비스킷'],'아르헨티나','달콤한 둘체 데 레체를 두 비스킷 사이에 넣고 코코넛을 묻힌 과자','1h','ar','alfajores'),
+D(161,'둘체 데 레체','🍮','아르헨티나','argentina','🇦🇷','medium',['캐러멜','우유','달콤'],'아르헨티나','우유를 오래 끓여 만든 진한 캐러멜 크림, 다양한 디저트에 활용','1.5h','ar','dulcedeleche'),
+D(162,'마르틴 피에로','🍰','아르헨티나','argentina','🇦🇷','easy',['치즈','마르멜로잼','조합'],'아르헨티나','마르멜로 잼과 치즈를 함께 먹는 아르헨티나의 독특한 디저트 조합','10m','ar','martinpierro'),
+// ===== 🇧🇪 벨기에 (3개) =====
+D(163,'벨기에 와플','🧇','벨기에','belgium','🇧🇪','easy',['와플','생크림','딸기'],'브뤼셀','바삭하고 두꺼운 리에주 와플, 생크림과 과일로 장식한 벨기에 국민 간식','30m','be','belgianwaffle'),
+D(164,'스페컬루스','🍪','벨기에','belgium','🇧🇪','easy',['향신료','빈드밀','크리스마스'],'앤트워프','향신료 향 가득한 얇고 바삭한 벨기에 전통 크리스마스 풍차 쿠키','1.5h','be','speculoos'),
+D(165,'쿠베르튀르 초콜릿','🍫','벨기에','belgium','🇧🇪','hard',['프랄리네','수제초콜릿','벨기에'],'브뤼셀','프랄리네 필링을 정교하게 채운 벨기에 수제 고급 초콜릿 봉봉','3h','be','belgchocolate'),
+// ===== 🇷🇺 러시아 (3개) =====
+D(166,'메도비크','🎂','러시아','russia','🇷🇺','medium',['꿀','사워크림','레이어'],'러시아','꿀 케이크 레이어와 사워크림을 켜켜이 쌓아 하룻밤 숙성한 러시아 전통 케이크','1h+숙성','ru','medovik'),
+D(167,'프리아니크','🍪','러시아','russia','🇷🇺','easy',['향신료','꿀','진저브레드'],'툴라','꿀과 향신료로 만든 러시아 전통 진저브레드, 화려한 아이싱 장식이 특징','1.5h','ru','pryanik'),
+D(168,'샤를로트카','🍎','러시아','russia','🇷🇺','easy',['사과','케이크','빠른'],'러시아','사과를 듬뿍 넣어 빠르게 만드는 러시아 가정식 사과 케이크','1h','ru','sharlotka'),
+// ===== 🇨🇭 스위스 (3개) =====
+D(169,'리른플라우만','🍮','스위스','switzerland','🇨🇭','easy',['쌀','사프란','레몬'],'그라우뷘덴','쌀과 사프란으로 만든 부드럽고 달콤한 스위스 전통 라이스 푸딩','1h','ch','risotto'),
+D(170,'엥가디너 누스토르테','🥜','스위스','switzerland','🇨🇭','hard',['호두','캐러멜','타르트'],'엥가딘','호두와 캐러멜 필링을 가득 채운 쇼트크러스트 타르트, 스위스 동부 특산품','2h','ch','engadinernuss'),
+D(171,'슈네발렌','🍩','스위스','switzerland','🇨🇭','medium',['눈덩이','슈가파우더','튀김'],'로텐부르크','눈덩이 모양의 얇은 반죽을 튀겨 슈가 파우더를 입힌 독일 전통 과자','1.5h','ch','schneeballen'),
+// ===== 🇸🇪 스웨덴 (3개) =====
+D(172,'프린세스 토르타','🎂','스웨덴','sweden','🇸🇪','hard',['마지판','초록','크림'],'스톡홀름','초록 마지판으로 덮인 층층이 크림과 잼이 쌓인 스웨덴 전통 공주 케이크','3h','se','princesstarta'),
+D(173,'시나몬 롤','🌀','스웨덴','sweden','🇸🇪','medium',['시나몬','카다멈','피카'],'스웨덴','계피와 카다멈 향이 가득한 스웨덴 전통 시나몬 롤, 피카 문화의 상징','2h','se','kanelbulle'),
+D(174,'세믈라','🥐','스웨덴','sweden','🇸🇪','medium',['아몬드','크림','사순절'],'스웨덴','아몬드 페이스트와 크림을 채운 달콤한 스웨덴 사순절 전통 빵','2h','se','semla'),
+// ===== 🇦🇺 호주 (3개) =====
+D(175,'파블로바','🎂','호주','australia','🇦🇺','medium',['머랭','과일','크림'],'멜버른','바삭한 머랭 위에 생크림과 신선한 과일을 올린 호주·뉴질랜드 국민 케이크','2h','au','pavlova'),
+D(176,'래밍턴','🎂','호주','australia','🇦🇺','easy',['초콜릿','코코넛','스폰지'],'퀸즐랜드','초콜릿 글라사쥬에 담근 뒤 코코넛을 묻힌 호주 전통 사각 케이크','1.5h','au','lamington'),
+D(177,'팀탐','🍫','호주','australia','🇦🇺','easy',['초콜릿','비스킷','호주'],'오스트레일리아','두 겹의 초콜릿 비스킷에 초콜릿 크림을 넣은 호주의 아이코닉한 과자','45m','au','timtam'),
+// ===== 🇳🇴 노르웨이 / 🇫🇮 핀란드 (3개) =====
+D(178,'크란세카케','🎂','노르웨이','norway','🇳🇴','hard',['아몬드','링','탑'],'노르웨이','아몬드 반죽으로 만든 링을 높이 쌓아 올린 노르웨이 전통 웨딩 케이크','3h','no','kransekake'),
+D(179,'루스케비쿠스','🍩','핀란드','finland','🇫🇮','easy',['베르베트','도넛','카다멈'],'헬싱키','카다멈 향이 진한 달콤한 핀란드 전통 도넛 볼, 뜨거울 때 설탕을 묻혀','1h','fi','munkki'),
+D(180,'코르바푸스투','🌀','핀란드','finland','🇫🇮','medium',['계피','카다멈','귀'],'헬싱키','귀를 닮은 모양의 카다멈 계피 롤, 달콤하고 바삭한 핀란드 대표 페이스트리','2h','fi','korvapuusti'),
+// ===== 🇸🇬 싱가포르 (3개) =====
+D(181,'풀루트 나가사리','🌿','싱가포르','singapore','🇸🇬','easy',['바나나잎','코코넛','쌀'],'싱가포르','바나나 잎에 싸서 찐 코코넛 쌀 케이크, 부드럽고 향기로운 싱가포르 간식','1h','sg','nagasari'),
+D(182,'탕 위안','🟤','싱가포르','singapore','🇸🇬','easy',['찹쌀','참깨','생강수프'],'싱가포르','달콤한 생강 수프에 참깨 소 찹쌀 경단을 넣은 싱가포르·중국 명절 디저트','1h','sg','tangyuansg'),
+D(183,'카야 케이크','🍰','싱가포르','singapore','🇸🇬','medium',['코코넛잼','카야','스폰지'],'싱가포르','코코넛 잼(카야)을 켜켜이 발라 만든 싱가포르 전통 케이크','2h','sg','kayacake'),
+// ===== 🇪🇬 이집트 (3개) =====
+D(184,'오움 알리','🍮','이집트','egypt','🇪🇬','easy',['빵','크림','견과류'],'카이로','바삭한 빵 조각에 달콤한 크림과 견과류를 얹어 구운 이집트 전통 디저트','45m','eg','oumali'),
+D(185,'바스부사','🍰','이집트','egypt','🇪🇬','easy',['세몰리나','시럽','코코넛'],'이집트','세몰리나와 코코넛으로 만든 달콤한 시럽 케이크, 중동 전역에서 사랑받는','1h','eg','basbousa'),
+D(186,'카흐크','🍪','이집트','egypt','🇪🇬','medium',['견과류','이드','쿠키'],'이집트','이드 알피트르 명절에 만드는 견과류 소가 들어간 이집트 전통 쿠키','2h','eg','kahk'),
+// ===== 🇱🇧 레바논 (3개) =====
+D(187,'마아물','🍪','레바논','lebanon','🇱🇧','medium',['대추','피스타치오','반죽'],'베이루트','대추 또는 피스타치오 소를 넣은 레바논 전통 목각 틀 쿠키, 부드럽고 향기로운','2h','lb','maamoul'),
+D(188,'할라와','🍬','레바논','lebanon','🇱🇧','easy',['참깨','타히니','설탕'],'레바논','타히니(참깨 페이스트)를 달콤하게 굳힌 중동 전통 과자, 견과류를 넣기도','1.5h','lb','halawa'),
+D(189,'나무라','🍰','레바논','lebanon','🇱🇧','easy',['세몰리나','시럽','요거트'],'레바논','요거트와 세몰리나로 만들어 달콤한 시럽을 흡수한 레바논 전통 케이크','1h','lb','nammoura'),
+// ===== 🇵🇱 폴란드 (3개) =====
+D(190,'마코비에츠','🌀','폴란드','poland','🇵🇱','hard',['양귀비씨','롤케이크','크리스마스'],'폴란드','양귀비씨 필링을 가득 채운 폴란드 크리스마스 전통 롤케이크, 진한 향이 특징','3h','pl','makowiec'),
+D(191,'세르니크','🍰','폴란드','poland','🇵🇱','medium',['치즈케이크','트바로그','바닐라'],'폴란드','폴란드식 코티지 치즈(트바로그)로 만든 가벼운 질감의 전통 치즈케이크','2h','pl','sernik'),
+D(192,'파차크','🍩','폴란드','poland','🇵🇱','easy',['도넛','장미잼','카니발'],'폴란드','장미 잼을 가득 넣은 폴란드 전통 도넛, 사순절 전 목요일에 즐겨 먹는','1.5h','pl','paczek'),
+// ===== 🇨🇦 캐나다 (2개) =====
+D(193,'난나이모 바','🍫','캐나다','canada','🇨🇦','easy',['코코넛','초콜릿','노바스코샤'],'나나이모','코코넛과 초콜릿 레이어로 구성된 캐나다 브리티시 컬럼비아 전통 디저트 바','1h','ca','nanaimobar'),
+D(194,'버터 타르트','🥧','캐나다','canada','🇨🇦','medium',['버터','시럽','피칸'],'온타리오','달콤하고 끈적한 버터 시럽 필링이 가득한 캐나다 온타리오 전통 소형 타르트','1.5h','ca','buttertart'),
+// ===== 🇺🇦 우크라이나 (2개) =====
+D(195,'메도비크(우크라이나)','🎂','우크라이나','ukraine','🇺🇦','medium',['꿀','사워크림','케이크'],'키이우','꿀 케이크 레이어와 사워크림을 켜켜이 쌓은 우크라이나 전통 허니 케이크','1h+숙성','ru','medovikukr'),
+D(196,'바레니키 솔로드키','🍡','우크라이나','ukraine','🇺🇦','medium',['체리','달콤','만두'],'우크라이나','달콤한 체리를 소로 넣은 우크라이나 전통 달콤 만두, 사워크림과 함께','1.5h','ru','vareniky'),
+// ===== 🇳🇱 네덜란드 (2개) =====
+D(197,'스트로프바펠','🧇','네덜란드','netherlands','🇳🇱','easy',['시럽','와플','카라멜'],'고우다','두 개의 얇은 와플 사이에 카라멜 시럽을 채워 넣은 네덜란드 대표 과자','45m','be','stroopwafel'),
+D(198,'올리볼렌','🍩','네덜란드','netherlands','🇳🇱','easy',['건포도','도넛','새해'],'네덜란드','건포도와 사과가 들어간 네덜란드 전통 새해 튀김 도넛 볼','1h','be','oliebollen'),
+// ===== 🇭🇺 헝가리 (2개) =====
+D(199,'도보스 토르타','🎂','헝가리','hungary','🇭🇺','hard',['캐러멜','초콜릿','층층'],'부다페스트','캐러멜 층과 초콜릿 크림을 켜켜이 쌓은 헝가리 전통 케이크, 1884년 탄생','3h','de','dobostorta'),
+D(200,'렉세스','🍩','헝가리','hungary','🇭🇺','medium',['아몬드','초콜릿','비스킷'],'헝가리','아몬드와 초콜릿이 들어간 헝가리 전통 미니 케이크, 카니발 시즌에 즐기는','2h','de','retes'),
+];
+
+let filteredDesserts = [...desserts];
+let currentIndex = 0;
+let isDragging = false;
+let startX = 0, currentX = 0;
+let activeCard = null;
+let likedDesserts = [];
+let currentCountry = 'all';
+let searchQuery = '';
+
+// Read URL params
+const urlParams = new URLSearchParams(window.location.search);
+const urlCountry = urlParams.get('country');
+if (urlCountry) {
+  currentCountry = urlCountry;
+}
+
+// ===== FILTER =====
+function filterDesserts() {
+  filteredDesserts = desserts.filter(d => {
+    const matchCountry = currentCountry === 'all' || d.countryKey === currentCountry;
+    const matchSearch = !searchQuery || 
+      d.name.includes(searchQuery) || 
+      d.country.includes(searchQuery) ||
+      d.tags.some(t => t.includes(searchQuery));
+    return matchCountry && matchSearch;
+  });
+  currentIndex = 0;
+  renderCards();
+  renderGrid();
+}
+
+// ===== COUNTRY CHIPS =====
+document.querySelectorAll('.country-chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    document.querySelectorAll('.country-chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    currentCountry = chip.dataset.country;
+    filterDesserts();
+  });
+});
+
+// Set active chip from URL
+if (urlCountry) {
+  document.querySelectorAll('.country-chip').forEach(c => c.classList.remove('active'));
+  const targetChip = document.querySelector(`[data-country="${urlCountry}"]`);
+  if (targetChip) targetChip.classList.add('active');
+  filterDesserts();
+}
+
+// ===== SEARCH =====
+document.getElementById('searchInput').addEventListener('input', (e) => {
+  searchQuery = e.target.value.trim();
+  filterDesserts();
+});
+
+// ===== RENDER CARDS =====
+function renderCards() {
+  const deck = document.getElementById('cardDeck');
+  const empty = document.getElementById('emptyState');
+  deck.innerHTML = '';
+  empty.style.display = 'none';
+
+  const visible = filteredDesserts.slice(currentIndex, currentIndex + 4);
+  if (visible.length === 0) {
+    empty.style.display = 'block';
+    return;
+  }
+
+  visible.reverse().forEach((d, i) => {
+    const card = createCard(d, i === visible.length - 1);
+    deck.appendChild(card);
+  });
+
+  if (visible.length > 0) attachSwipeEvents(deck.lastElementChild);
+}
+
+function createCard(d, isTop) {
+  const card = document.createElement('div');
+  card.className = 'dessert-card';
+  card.dataset.id = d.id;
+  card.innerHTML = `
+    <div class="card-img-area" style="background:${d.bg}">
+      <span>${d.emoji}</span>
+      <div class="card-country-badge">${d.flag} ${d.country}</div>
+      <div class="card-difficulty diff-${d.diff}">${d.diff === 'easy' ? '초급' : d.diff === 'medium' ? '중급' : '고급'}</div>
+      <div class="card-hover-info">
+        <div class="hover-origin">📍 ${d.origin}</div>
+        <div class="hover-desc">${d.desc}</div>
+      </div>
+      ${isTop ? '<div class="swipe-like-indicator" id="likeIndicator">💚 LIKE!</div>' : ''}
+      ${isTop ? '<div class="swipe-nope-indicator" id="nopeIndicator">✖ SKIP</div>' : ''}
+    </div>
+    <div class="card-info">
+      <div class="card-name">${d.name}</div>
+      <div class="card-tags">${d.tags.map(t => `<span class="card-tag">${t}</span>`).join('')} <span class="card-tag">⏱ ${d.time}</span></div>
+      <div class="card-actions">
+        <button class="card-btn card-btn-like" onclick="toggleLike(${d.id}, this)"><i class="fas fa-heart"></i></button>
+        <a href="recipe.html?dessert=${d.recipe}&name=${encodeURIComponent(d.name)}&emoji=${encodeURIComponent(d.emoji)}&country=${encodeURIComponent(d.country)}&flag=${encodeURIComponent(d.flag)}&diff=${d.difficulty}&tags=${encodeURIComponent(d.tags.join(','))}&desc=${encodeURIComponent(d.desc)}&time=${encodeURIComponent(d.time)}&ck=${d.countryKey}" class="card-btn card-btn-primary"><i class="fas fa-utensils"></i> 레시피 보기</a>
+      </div>
+    </div>
+  `;
+  return card;
+}
+
+function attachSwipeEvents(card) {
+  if (!card) return;
+  activeCard = card;
+
+  // Mouse
+  card.addEventListener('mousedown', (e) => {
+    if (e.target.closest('.card-btn')) return;
+    isDragging = true;
+    startX = e.clientX;
+    card.style.transition = 'none';
+  });
+  document.addEventListener('mousemove', onDragMove);
+  document.addEventListener('mouseup', onDragEnd);
+
+  // Touch
+  card.addEventListener('touchstart', (e) => {
+    isDragging = true;
+    startX = e.touches[0].clientX;
+    card.style.transition = 'none';
+  }, { passive: true });
+  card.addEventListener('touchmove', (e) => {
+    if (!isDragging) return;
+    currentX = e.touches[0].clientX - startX;
+    updateCardPosition(card, currentX);
+  }, { passive: true });
+  card.addEventListener('touchend', onDragEnd);
+}
+
+function onDragMove(e) {
+  if (!isDragging || !activeCard) return;
+  currentX = e.clientX - startX;
+  updateCardPosition(activeCard, currentX);
+}
+
+function updateCardPosition(card, x) {
+  const rotate = x * 0.08;
+  card.style.transform = `translateX(${x}px) rotate(${rotate}deg)`;
+  const likeInd = card.querySelector('#likeIndicator');
+  const nopeInd = card.querySelector('#nopeIndicator');
+  if (likeInd) likeInd.style.opacity = x > 30 ? Math.min((x - 30) / 60, 1) : 0;
+  if (nopeInd) nopeInd.style.opacity = x < -30 ? Math.min((-x - 30) / 60, 1) : 0;
+}
+
+function onDragEnd() {
+  if (!isDragging || !activeCard) return;
+  isDragging = false;
+  activeCard.style.transition = '';
+  if (currentX > 80) {
+    swipeCard('right');
+  } else if (currentX < -80) {
+    swipeCard('left');
+  } else {
+    activeCard.style.transform = '';
+    const likeInd = activeCard.querySelector('#likeIndicator');
+    const nopeInd = activeCard.querySelector('#nopeIndicator');
+    if (likeInd) likeInd.style.opacity = 0;
+    if (nopeInd) nopeInd.style.opacity = 0;
+  }
+  currentX = 0;
+}
+
+function swipeCard(dir) {
+  const deck = document.getElementById('cardDeck');
+  const topCard = deck.lastElementChild;
+  if (!topCard) return;
+
+  if (dir === 'right') {
+    const dessertId = parseInt(topCard.dataset.id);
+    if (!likedDesserts.includes(dessertId)) {
+      likedDesserts.push(dessertId);
+      showToast('좋아요 목록에 추가됐어요! 💖', '💖');
+    }
+    topCard.classList.add('swiped-right');
+  } else {
+    topCard.classList.add('swiped-left');
+  }
+
+  setTimeout(() => {
+    currentIndex++;
+    renderCards();
+  }, 420);
+  activeCard = null;
+  currentX = 0;
+}
+
+function goToRecipe() {
+  const deck = document.getElementById('cardDeck');
+  const topCard = deck.lastElementChild;
+  if (!topCard) return;
+  const dessertId = parseInt(topCard.dataset.id);
+  const dessert = desserts.find(d => d.id === dessertId);
+  if (dessert) {
+    const d = dessert;
+    location.href = `recipe.html?dessert=${d.recipe}&name=${encodeURIComponent(d.name)}&emoji=${encodeURIComponent(d.emoji)}&country=${encodeURIComponent(d.country)}&flag=${encodeURIComponent(d.flag)}&diff=${d.difficulty}&tags=${encodeURIComponent(d.tags.join(','))}&desc=${encodeURIComponent(d.desc)}&time=${encodeURIComponent(d.time)}&ck=${d.countryKey}`;
+  }
+}
+
+function toggleLike(id, btn) {
+  btn.classList.toggle('liked');
+  const isLiked = btn.classList.contains('liked');
+  if (isLiked) {
+    likedDesserts.push(id);
+    showToast('💖 찜 목록에 추가되었어요!', '💖');
+  } else {
+    likedDesserts = likedDesserts.filter(i => i !== id);
+  }
+}
+
+function resetCards() {
+  currentIndex = 0;
+  document.getElementById('emptyState').style.display = 'none';
+  renderCards();
+}
+
+// ===== RENDER GRID =====
+function renderGrid() {
+  const grid = document.getElementById('dessertGrid');
+  grid.innerHTML = '';
+  filteredDesserts.forEach(d => {
+    const card = document.createElement('a');
+    card.href = `recipe.html?dessert=${d.recipe}&name=${encodeURIComponent(d.name)}&emoji=${encodeURIComponent(d.emoji)}&country=${encodeURIComponent(d.country)}&flag=${encodeURIComponent(d.flag)}&diff=${d.difficulty}&tags=${encodeURIComponent(d.tags.join(','))}&desc=${encodeURIComponent(d.desc)}&time=${encodeURIComponent(d.time)}&ck=${d.countryKey}`;
+    card.className = 'grid-dessert-card';
+    card.innerHTML = `
+      <div class="grid-card-img" style="background:${d.bg}">${d.emoji}</div>
+      <div class="grid-card-info">
+        <div class="grid-card-country">${d.flag} ${d.country}</div>
+        <div class="grid-card-name">${d.name}</div>
+        <div style="display:flex;gap:4px;margin-top:6px;flex-wrap:wrap">
+          ${d.tags.map(t => `<span class="card-tag" style="font-size:11px">${t}</span>`).join('')}
+        </div>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+// ===== VIEW TOGGLE =====
+document.getElementById('swipeViewBtn').addEventListener('click', () => {
+  document.getElementById('swipeView').style.display = 'block';
+  document.getElementById('gridView').style.display = 'none';
+  document.getElementById('swipeViewBtn').classList.add('active');
+  document.getElementById('gridViewBtn').classList.remove('active');
+});
+
+document.getElementById('gridViewBtn').addEventListener('click', () => {
+  document.getElementById('swipeView').style.display = 'none';
+  document.getElementById('gridView').style.display = 'block';
+  document.getElementById('gridViewBtn').classList.add('active');
+  document.getElementById('swipeViewBtn').classList.remove('active');
+});
+
+// ===== VOICE COMMANDS =====
+window.onVoiceCommand = function(cmd) {
+  if (cmd.includes('다음') || cmd.includes('넘기')) {
+    swipeCard('right');
+    showToast('다음 카드로 넘어갑니다!', '➡️');
+    return true;
+  }
+  if (cmd.includes('건너') || cmd.includes('싫어')) {
+    swipeCard('left');
+    showToast('건너뜁니다!', '⬅️');
+    return true;
+  }
+  if (cmd.includes('레시피') || cmd.includes('만들기')) {
+    goToRecipe();
+    return true;
+  }
+  if (cmd.includes('프랑스')) {
+    document.querySelector('[data-country="france"]')?.click();
+    return true;
+  }
+  if (cmd.includes('일본')) {
+    document.querySelector('[data-country="japan"]')?.click();
+    return true;
+  }
+  if (cmd.includes('한국')) {
+    document.querySelector('[data-country="korea"]')?.click();
+    return true;
+  }
+  return false;
+};
+
+// ===== INIT =====
+renderCards();
+renderGrid();
+</script>
+</body>
+</html>

@@ -1,0 +1,1588 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>레시피 – SweetStep</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" />
+  <style>
+    /* ===== LIST VIEW ===== */
+    .recipe-list-header {
+      background: linear-gradient(135deg,#FFF0F7 0%,#FFF9F0 100%);
+      padding: 40px 0 28px;
+      border-bottom: 1px solid rgba(255,107,157,0.12);
+    }
+    .recipe-list-inner { max-width:1200px; margin:0 auto; padding:0 24px; }
+
+    .filter-bar {
+      display:flex; gap:10px; flex-wrap:wrap;
+      overflow-x:auto; padding-bottom:4px; margin-top:18px;
+      scrollbar-width:thin; scrollbar-color:var(--primary-light) transparent;
+    }
+    .filter-chip {
+      padding:7px 16px; border-radius:24px; border:2px solid rgba(255,107,157,0.2);
+      background:white; font-size:13px; font-weight:700; color:var(--text-medium);
+      cursor:pointer; white-space:nowrap; transition:var(--transition);
+    }
+    .filter-chip:hover, .filter-chip.active {
+      background:var(--gradient-primary); color:white; border-color:transparent;
+      box-shadow:0 4px 14px rgba(255,107,157,0.35);
+    }
+    .search-wrap { position:relative; max-width:420px; margin-top:16px; }
+    .search-wrap i { position:absolute; left:14px; top:50%; transform:translateY(-50%); color:var(--text-light); }
+    .search-wrap input {
+      width:100%; padding:11px 16px 11px 40px;
+      border:1.5px solid rgba(255,107,157,0.25); border-radius:24px;
+      font-family:'Nunito',sans-serif; font-size:14px; outline:none; background:white;
+      transition:var(--transition);
+    }
+    .search-wrap input:focus { border-color:var(--primary); }
+
+    /* RECIPE GRID */
+    .recipe-grid {
+      display:grid; grid-template-columns:repeat(4,1fr); gap:22px;
+      max-width:1200px; margin:0 auto; padding:32px 24px 80px;
+    }
+    @media(max-width:1100px){ .recipe-grid{ grid-template-columns:repeat(3,1fr); } }
+    @media(max-width:768px){ .recipe-grid{ grid-template-columns:repeat(2,1fr); } }
+    @media(max-width:480px){ .recipe-grid{ grid-template-columns:1fr; } }
+
+    .recipe-card {
+      background:white; border-radius:20px;
+      box-shadow:0 4px 20px rgba(0,0,0,0.08);
+      overflow:hidden; cursor:pointer;
+      transition:transform 0.25s ease, box-shadow 0.25s ease;
+      text-decoration:none; display:block; color:inherit;
+    }
+    .recipe-card:hover { transform:translateY(-6px); box-shadow:0 12px 36px rgba(255,107,157,0.2); }
+    .rc-img {
+      height:140px; display:flex; align-items:center;
+      justify-content:center; font-size:60px; position:relative;
+    }
+    .rc-diff-badge {
+      position:absolute; top:10px; right:10px;
+      padding:4px 9px; border-radius:10px; font-size:11px; font-weight:800; color:white;
+    }
+    .diff-easy{ background:#4CAF50; } .diff-medium{ background:#FF9800; } .diff-hard{ background:#F44336; }
+    .rc-body { padding:14px; }
+    .rc-country { font-size:11px; color:var(--text-light); font-weight:700; margin-bottom:4px; }
+    .rc-name { font-size:16px; font-weight:900; color:var(--text-dark); margin-bottom:8px; }
+    .rc-tags { display:flex; gap:5px; flex-wrap:wrap; margin-bottom:10px; }
+    .rc-tag {
+      padding:2px 8px; background:rgba(255,107,157,0.1);
+      color:var(--primary); border-radius:8px; font-size:11px; font-weight:700;
+    }
+    .rc-footer {
+      display:flex; justify-content:space-between; align-items:center;
+      padding-top:8px; border-top:1px solid rgba(0,0,0,0.05);
+    }
+    .rc-time { font-size:12px; color:var(--text-medium); font-weight:700; }
+    .rc-action-btn {
+      padding:5px 12px; background:var(--gradient-primary); color:white;
+      border:none; border-radius:10px; font-size:12px; font-weight:800;
+      cursor:pointer; font-family:'Nunito',sans-serif;
+    }
+    .rc-no-detail {
+      padding:4px 10px; background:#f0f0f0; color:#aaa;
+      border-radius:10px; font-size:11px; font-weight:700;
+    }
+    .rc-count-bar {
+      display:flex; align-items:center; gap:8px;
+      max-width:1200px; margin:0 auto; padding:16px 24px 0;
+      font-size:14px; color:var(--text-medium); font-weight:600;
+    }
+    .rc-count-bar strong { color:var(--primary); }
+
+    /* ===== DETAIL VIEW ===== */
+    #detailView { display:none; }
+
+    .recipe-layout {
+      max-width:1200px; margin:0 auto;
+      padding:32px 24px 80px;
+      display:grid; grid-template-columns:1fr 380px;
+      gap:32px; align-items:start;
+    }
+    @media(max-width:900px){
+      .recipe-layout{ grid-template-columns:1fr; }
+      .video-section{ position:static !important; }
+    }
+
+    /* VIDEO PLAYER */
+    .video-section {
+      background:white; border-radius:var(--border-radius);
+      overflow:hidden; box-shadow:var(--shadow-card);
+      position:sticky; top:88px;
+    }
+    .video-player {
+      width:100%; background:#1a1a2e; position:relative;
+      aspect-ratio:16/9; display:flex; align-items:center;
+      justify-content:center; overflow:hidden; cursor:pointer;
+    }
+    .video-placeholder { text-align:center; color:white; padding:40px; }
+    .video-emoji { font-size:72px; margin-bottom:16px; }
+    .video-title { font-size:22px; font-weight:800; margin-bottom:8px; }
+    .video-subtitle { font-size:14px; opacity:0.7; }
+    .video-play-btn {
+      width:72px; height:72px; border-radius:50%;
+      background:rgba(255,107,157,0.9); display:flex;
+      align-items:center; justify-content:center;
+      font-size:28px; color:white; margin:20px auto 0;
+      box-shadow:0 8px 24px rgba(255,107,157,0.5);
+      transition:var(--transition); border:3px solid rgba(255,255,255,0.4);
+    }
+    .video-play-btn:hover{ transform:scale(1.1); background:rgba(255,107,157,1); }
+
+    .video-progress{ padding:16px 20px; background:white; }
+    .progress-bar-wrap {
+      position:relative; height:6px; background:#f0f0f0;
+      border-radius:3px; cursor:pointer; margin-bottom:10px;
+    }
+    .progress-bar-fill {
+      height:100%; background:var(--gradient-primary);
+      border-radius:3px; transition:width 0.3s ease;
+    }
+    .progress-thumb {
+      position:absolute; top:50%;
+      transform:translate(-50%,-50%);
+      width:14px; height:14px; background:var(--primary);
+      border-radius:50%; box-shadow:0 2px 6px rgba(255,107,157,0.5);
+      transition:left 0.3s ease;
+    }
+    .step-marker {
+      position:absolute; top:50%; transform:translate(-50%,-50%);
+      width:8px; height:8px; background:rgba(255,107,157,0.4);
+      border-radius:50%; cursor:pointer; transition:var(--transition);
+    }
+    .step-marker:hover{ transform:translate(-50%,-50%) scale(1.5); background:var(--primary); }
+    .step-marker.passed{ background:rgba(255,107,157,0.7); }
+
+    .video-time-display {
+      display:flex; justify-content:space-between; align-items:center;
+      font-size:12px; color:var(--text-medium); font-weight:600;
+    }
+    .video-ctrl-btns{ display:flex; align-items:center; gap:8px; }
+    .ctrl-btn {
+      width:34px; height:34px; border:none;
+      background:rgba(255,107,157,0.1); border-radius:8px;
+      cursor:pointer; color:var(--primary); font-size:14px;
+      transition:var(--transition); display:flex;
+      align-items:center; justify-content:center;
+    }
+    .ctrl-btn:hover{ background:var(--primary); color:white; }
+    .ctrl-btn.active{ background:var(--primary); color:white; }
+
+    .sync-highlight {
+      position:absolute; top:10px; right:10px;
+      background:rgba(255,107,157,0.9); color:white;
+      padding:6px 12px; border-radius:12px;
+      font-size:12px; font-weight:700; display:none;
+    }
+    .sync-highlight.show{ display:block; animation:fadeIn 0.3s ease; }
+
+    /* RECIPE CONTENT */
+    .recipe-main{ display:flex; flex-direction:column; gap:24px; }
+    .recipe-hero-card {
+      background:white; border-radius:var(--border-radius);
+      overflow:hidden; box-shadow:var(--shadow-card);
+    }
+    .recipe-hero-img {
+      height:220px; display:flex; align-items:center;
+      justify-content:center; font-size:100px; position:relative;
+    }
+    .recipe-hero-content{ padding:24px; }
+    .recipe-meta{ display:flex; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
+    .recipe-meta-item {
+      display:flex; align-items:center; gap:6px;
+      padding:6px 14px; background:var(--cream);
+      border-radius:20px; font-size:13px; font-weight:700; color:var(--text-medium);
+    }
+    .recipe-meta-item i{ color:var(--primary); }
+
+    .unit-toggle {
+      display:flex; align-items:center; gap:10px;
+      background:white; border-radius:var(--border-radius);
+      padding:16px 20px; box-shadow:var(--shadow-card);
+    }
+    .unit-label{ font-weight:800; font-size:14px; color:var(--text-dark); }
+    .unit-btn-group{ display:flex; gap:4px; }
+    .unit-btn {
+      padding:6px 14px; border-radius:20px; border:none;
+      font-family:'Nunito',sans-serif; font-weight:700; font-size:13px;
+      cursor:pointer; transition:var(--transition);
+      color:var(--text-medium); background:var(--cream);
+    }
+    .unit-btn.active{
+      background:var(--gradient-primary); color:white;
+      box-shadow:0 3px 10px rgba(255,107,157,0.4);
+    }
+
+    .ingredients-card {
+      background:white; border-radius:var(--border-radius);
+      padding:24px; box-shadow:var(--shadow-card);
+    }
+    .ingredients-title {
+      font-weight:900; font-size:18px; margin-bottom:16px;
+      display:flex; align-items:center; gap:8px;
+    }
+    .ingredient-item {
+      display:flex; align-items:center; justify-content:space-between;
+      padding:10px 8px; border-bottom:1px solid rgba(0,0,0,0.05);
+      cursor:pointer; transition:var(--transition); border-radius:8px;
+    }
+    .ingredient-item:hover{ background:rgba(255,107,157,0.05); }
+    .ingredient-item.checked{ opacity:0.5; text-decoration:line-through; }
+    .ingredient-name{ font-weight:600; font-size:14px; color:var(--text-dark); }
+    .ingredient-amount{ font-weight:800; font-size:14px; color:var(--primary); min-width:80px; text-align:right; }
+
+    .steps-card {
+      background:white; border-radius:var(--border-radius);
+      padding:24px; box-shadow:var(--shadow-card);
+    }
+    .step-item-recipe {
+      display:flex; gap:16px; padding:18px;
+      border-radius:var(--border-radius-sm); cursor:pointer;
+      transition:var(--transition); margin-bottom:8px;
+      border:2px solid transparent; position:relative;
+    }
+    .step-item-recipe:hover{ background:rgba(255,107,157,0.05); border-color:rgba(255,107,157,0.2); }
+    .step-item-recipe.active{
+      background:linear-gradient(135deg,rgba(255,107,157,0.08),rgba(255,179,76,0.08));
+      border-color:var(--primary-light);
+    }
+    .step-item-recipe.completed{ opacity:0.6; }
+    .step-num-badge {
+      width:36px; height:36px; border-radius:50%; background:var(--cream);
+      color:var(--text-medium); display:flex; align-items:center; justify-content:center;
+      font-weight:900; font-size:15px; flex-shrink:0; transition:var(--transition);
+    }
+    .step-item-recipe.active .step-num-badge{
+      background:var(--gradient-primary); color:white;
+      box-shadow:0 4px 12px rgba(255,107,157,0.4);
+    }
+    .step-item-recipe.completed .step-num-badge{ background:#4CAF50; color:white; }
+    .step-content-recipe{ flex:1; }
+    .step-time-badge {
+      font-size:12px; color:var(--primary); font-weight:700;
+      background:rgba(255,107,157,0.1); padding:2px 8px;
+      border-radius:8px; margin-bottom:6px; display:inline-block;
+    }
+    .step-text{ font-size:14px; color:var(--text-dark); line-height:1.7; font-weight:500; }
+    .step-sync-label {
+      display:inline-flex; align-items:center; gap:4px;
+      font-size:11px; color:var(--accent2); font-weight:700;
+      margin-top:6px; opacity:0; transition:var(--transition);
+    }
+    .step-item-recipe:hover .step-sync-label{ opacity:1; }
+    .step-item-recipe.active .step-sync-label{ opacity:1; }
+
+    .voice-panel {
+      background:linear-gradient(135deg,#FFF0F7,#F0F8FF);
+      border-radius:var(--border-radius); padding:20px;
+      border:1px solid rgba(255,107,157,0.2);
+    }
+    .voice-panel-title{ font-weight:800; font-size:15px; color:var(--text-dark); margin-bottom:14px; display:flex; align-items:center; gap:8px; }
+    .voice-cmd-list{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .voice-cmd-item {
+      background:white; border-radius:10px; padding:10px 12px;
+      font-size:12px; font-weight:700; color:var(--text-dark);
+      border:1px solid rgba(255,107,157,0.15);
+      display:flex; align-items:center; gap:6px;
+    }
+    .voice-cmd-item span{ font-size:16px; }
+
+    /* BACK BTN */
+    .back-to-list {
+      display:inline-flex; align-items:center; gap:8px;
+      padding:10px 20px; background:white; border-radius:24px;
+      box-shadow:0 2px 10px rgba(0,0,0,0.1); cursor:pointer; border:none;
+      font-family:'Nunito',sans-serif; font-weight:800; font-size:14px;
+      color:var(--text-dark); transition:var(--transition);
+    }
+    .back-to-list:hover{ box-shadow:0 4px 18px rgba(255,107,157,0.25); color:var(--primary); }
+
+    .no-recipe-badge {
+      display:inline-flex; align-items:center; gap:6px;
+      background:rgba(255,107,157,0.1); color:var(--primary);
+      padding:6px 14px; border-radius:12px; font-size:13px; font-weight:700;
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <a href="index.html" class="nav-logo">
+    <div class="nav-logo-icon">🍰</div>
+    <span class="nav-logo-text">SweetStep</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="index.html"><i class="fas fa-home"></i> 홈</a></li>
+    <li><a href="explore.html"><i class="fas fa-globe-asia"></i> 탐색</a></li>
+    <li><a href="recipe.html" class="active"><i class="fas fa-book-open"></i> 레시피</a></li>
+    <li><a href="community.html"><i class="fas fa-footprint"></i> 커뮤니티</a></li>
+    <li><a href="inventory.html"><i class="fas fa-box"></i> 냉장고</a></li>
+  </ul>
+  <div class="nav-actions">
+    <button class="btn-nav" onclick="document.getElementById('voiceBtn').click()"><i class="fas fa-microphone"></i> 음성 제어</button>
+  </div>
+</nav>
+
+<div class="page-wrapper">
+
+  <!-- ===== LIST VIEW ===== -->
+  <div id="listView">
+    <!-- Header -->
+    <div class="recipe-list-header">
+      <div class="recipe-list-inner">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+          <div>
+            <div class="badge"><i class="fas fa-book-open"></i> 레시피 모음</div>
+            <h1 class="section-title" style="margin-top:10px">직접 만들어봐요 <span>🍰</span></h1>
+            <p class="section-subtitle">단계별 영상 가이드 + 음성 제어로 더 쉽게!</p>
+          </div>
+          <img src="images/mascot-chouchou.png" alt="슈슈" style="height:90px;filter:drop-shadow(0 4px 12px rgba(255,107,157,0.3));mix-blend-mode:multiply" />
+        </div>
+        <!-- Search -->
+        <div class="search-wrap">
+          <i class="fas fa-search"></i>
+          <input type="text" id="listSearchInput" placeholder="레시피 이름 또는 나라를 검색..." />
+        </div>
+        <!-- Difficulty filter -->
+        <div class="filter-bar" id="diffFilter">
+          <button class="filter-chip active" data-diff="all">🌍 전체</button>
+          <button class="filter-chip" data-diff="easy">🌿 초급</button>
+          <button class="filter-chip" data-diff="medium">🥄 중급</button>
+          <button class="filter-chip" data-diff="hard">🔥 고급</button>
+        </div>
+        <!-- Country filter -->
+        <div class="filter-bar" id="countryFilterList" style="margin-top:8px">
+          <button class="filter-chip active" data-country="all">🌐 모든 나라</button>
+          <button class="filter-chip" data-country="france">🇫🇷 프랑스</button>
+          <button class="filter-chip" data-country="japan">🇯🇵 일본</button>
+          <button class="filter-chip" data-country="korea">🇰🇷 한국</button>
+          <button class="filter-chip" data-country="italy">🇮🇹 이탈리아</button>
+          <button class="filter-chip" data-country="usa">🇺🇸 미국</button>
+          <button class="filter-chip" data-country="china">🇨🇳 중국</button>
+          <button class="filter-chip" data-country="india">🇮🇳 인도</button>
+          <button class="filter-chip" data-country="mexico">🇲🇽 멕시코</button>
+          <button class="filter-chip" data-country="portugal">🇵🇹 포르투갈</button>
+          <button class="filter-chip" data-country="turkey">🇹🇷 터키</button>
+          <button class="filter-chip" data-country="germany">🇩🇪 독일</button>
+          <button class="filter-chip" data-country="uk">🇬🇧 영국</button>
+          <button class="filter-chip" data-country="other">🌏 기타</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Count bar -->
+    <div class="rc-count-bar">
+      <i class="fas fa-utensils" style="color:var(--primary)"></i>
+      <span id="recipeCountLabel"><strong>0</strong>개의 레시피</span>
+      <span style="margin-left:auto;font-size:13px;color:var(--text-light)">
+        <i class="fas fa-film" style="color:var(--accent2)"></i> 영상 가이드 있는 레시피는 <strong style="color:var(--accent2)">상세 레시피</strong> 클릭!
+      </span>
+    </div>
+
+    <!-- Grid -->
+    <div class="recipe-grid" id="recipeGrid"></div>
+  </div>
+
+  <!-- ===== DETAIL VIEW ===== -->
+  <div id="detailView">
+    <!-- Breadcrumb -->
+    <div style="background:var(--cream);padding:12px 0;border-bottom:1px solid rgba(255,107,157,0.1)">
+      <div style="max-width:1200px;margin:0 auto;padding:0 24px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <button class="back-to-list" onclick="showList()">
+          <i class="fas fa-arrow-left"></i> 레시피 목록
+        </button>
+        <span style="color:var(--text-light)">/</span>
+        <span id="breadcrumbName" style="color:var(--primary);font-weight:700;font-size:14px">레시피</span>
+      </div>
+    </div>
+
+    <div class="recipe-layout">
+      <!-- LEFT: RECIPE CONTENT -->
+      <div class="recipe-main">
+        <!-- HERO CARD -->
+        <div class="recipe-hero-card fade-in">
+          <div class="recipe-hero-img" id="recipeHeroImg">
+            <span id="recipeEmoji">🥐</span>
+          </div>
+          <div class="recipe-hero-content">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap">
+              <span id="recipeCountry" class="badge">🇫🇷 프랑스</span>
+              <span id="recipeDiff" class="badge" style="background:rgba(255,152,0,0.1);color:#FF9800;border-color:rgba(255,152,0,0.2)">🥄 중급</span>
+            </div>
+            <h1 id="recipeName" style="font-size:32px;font-weight:900;color:var(--text-dark);margin-bottom:12px">레시피</h1>
+            <p id="recipeDesc" style="color:var(--text-medium);font-size:15px;line-height:1.7"></p>
+            <div class="recipe-meta" style="margin-top:16px">
+              <div class="recipe-meta-item"><i class="fas fa-clock"></i> <span id="recipeTime">-</span></div>
+              <div class="recipe-meta-item"><i class="fas fa-users"></i> 2인분</div>
+              <div class="recipe-meta-item"><i class="fas fa-fire"></i> <span id="recipeCalories">-</span> kcal</div>
+              <div class="recipe-meta-item"><i class="fas fa-star" style="color:#FFD93D"></i> 4.8</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- UNIT TOGGLE -->
+        <div class="unit-toggle fade-in">
+          <i class="fas fa-balance-scale" style="color:var(--primary)"></i>
+          <span class="unit-label">단위 변환</span>
+          <div class="unit-btn-group">
+            <button class="unit-btn active" data-unit="metric" onclick="setUnit('metric',this)">미터법 (g/ml)</button>
+            <button class="unit-btn" data-unit="us" onclick="setUnit('us',this)">미국식 (cup/oz)</button>
+            <button class="unit-btn" data-unit="jp" onclick="setUnit('jp',this)">일본식 (합/되)</button>
+          </div>
+        </div>
+
+        <!-- INGREDIENTS -->
+        <div class="ingredients-card fade-in">
+          <div class="ingredients-title">
+            <span style="font-size:24px">🥣</span> 재료 체크리스트
+            <span style="margin-left:auto;font-size:13px;color:var(--text-light);font-weight:600" id="ingredientCount">0/0 완료</span>
+          </div>
+          <div id="ingredientsList"></div>
+          <button onclick="location.href='inventory.html'" class="btn-secondary" style="width:100%;margin-top:16px;justify-content:center;font-size:14px">
+            <i class="fas fa-shopping-cart"></i> 부족한 재료 마트에서 찾기
+          </button>
+        </div>
+
+        <!-- STEPS -->
+        <div class="steps-card fade-in">
+          <div class="ingredients-title" style="margin-bottom:6px">
+            <span style="font-size:24px">👩‍🍳</span> 조리 단계
+            <span style="margin-left:auto;font-size:13px;color:var(--text-light);font-weight:600">클릭하면 영상과 싱크!</span>
+          </div>
+          <p style="font-size:13px;color:var(--text-medium);margin-bottom:20px">
+            <i class="fas fa-info-circle" style="color:var(--accent2)"></i> 각 단계를 클릭하면 영상의 해당 구간으로 이동합니다
+          </p>
+          <div id="stepsList"></div>
+        </div>
+
+        <!-- VOICE PANEL -->
+        <div class="voice-panel fade-in">
+          <div class="voice-panel-title"><span>🎤</span> 음성 명령어 가이드</div>
+          <div class="voice-cmd-list">
+            <div class="voice-cmd-item"><span>▶</span> "다음 단계"</div>
+            <div class="voice-cmd-item"><span>◀</span> "이전 단계"</div>
+            <div class="voice-cmd-item"><span>🔄</span> "다시 보여줘"</div>
+            <div class="voice-cmd-item"><span>⏸</span> "잠깐"</div>
+            <div class="voice-cmd-item"><span>⏩</span> "두 배 빠르게"</div>
+            <div class="voice-cmd-item"><span>⏪</span> "천천히"</div>
+            <div class="voice-cmd-item"><span>📋</span> "재료 목록"</div>
+            <div class="voice-cmd-item"><span>✅</span> "완료"</div>
+          </div>
+          <button class="btn-primary" style="width:100%;margin-top:16px;justify-content:center" onclick="document.getElementById('voiceBtn').click()">
+            <i class="fas fa-microphone"></i> 음성 제어 시작
+          </button>
+        </div>
+      </div>
+
+      <!-- RIGHT: VIDEO PLAYER -->
+      <div class="video-section fade-in">
+        <div class="video-player" id="videoPlayer" onclick="togglePlay()">
+          <div class="video-placeholder" id="videoPlaceholder">
+            <div class="video-emoji" id="videoEmoji">🍰</div>
+            <div class="video-title" id="videoTitle">레시피 만들기</div>
+            <div class="video-subtitle" id="videoSubtitle">레시피 단계를 클릭하면<br>해당 시점으로 이동합니다</div>
+            <div class="video-play-btn" id="playBtnIcon"><i class="fas fa-play"></i></div>
+          </div>
+          <div class="sync-highlight" id="syncHighlight">🎬 영상 싱크!</div>
+        </div>
+        <!-- PROGRESS -->
+        <div class="video-progress">
+          <div class="progress-bar-wrap" id="progressWrap" onclick="seekVideo(event)">
+            <div class="progress-bar-fill" id="progressFill" style="width:0%"></div>
+            <div class="progress-thumb" id="progressThumb" style="left:0%"></div>
+            <div id="stepMarkersWrap"></div>
+          </div>
+          <div class="video-time-display">
+            <div class="video-ctrl-btns">
+              <button class="ctrl-btn" onclick="prevStep()" title="이전 단계"><i class="fas fa-step-backward"></i></button>
+              <button class="ctrl-btn active" id="playPauseBtn" onclick="togglePlay()"><i class="fas fa-play" id="playIcon"></i></button>
+              <button class="ctrl-btn" onclick="nextStep()" title="다음 단계"><i class="fas fa-step-forward"></i></button>
+              <button class="ctrl-btn" id="speedBtn" onclick="toggleSpeed()" title="재생 속도">1x</button>
+            </div>
+            <span id="timeDisplay">0:00 / 0:00</span>
+          </div>
+        </div>
+        <!-- VIDEO INFO -->
+        <div style="padding:16px 20px;border-top:1px solid rgba(0,0,0,0.05)">
+          <div style="font-weight:800;font-size:14px;color:var(--text-dark);margin-bottom:6px" id="currentStepLabel">영상 준비 중...</div>
+          <div style="font-size:13px;color:var(--text-medium)" id="currentStepDesc">레시피 단계를 클릭하면 해당 영상 구간으로 이동합니다</div>
+        </div>
+        <!-- RELATED -->
+        <div style="padding:16px 20px;border-top:1px solid rgba(0,0,0,0.05)">
+          <div style="font-weight:800;font-size:13px;color:var(--text-dark);margin-bottom:12px">🍰 비슷한 레시피</div>
+          <div id="relatedRecipes"></div>
+        </div>
+      </div>
+    </div>
+  </div><!-- /detailView -->
+
+</div><!-- /page-wrapper -->
+
+<!-- MASCOT FLOAT -->
+<div class="mascot-float" id="mascotFloat">
+  <img src="images/mascot-chouchou.png" alt="슈슈" />
+</div>
+
+<!-- VOICE BUTTON -->
+<button class="voice-btn" id="voiceBtn"><i class="fas fa-microphone"></i></button>
+<div class="voice-modal" id="voiceModal">
+  <div class="voice-modal-title"><span>🎤</span> 듣고 있어요!</div>
+  <div class="voice-waveform">
+    <div class="voice-bar"></div><div class="voice-bar"></div>
+    <div class="voice-bar"></div><div class="voice-bar"></div>
+    <div class="voice-bar"></div><div class="voice-bar"></div>
+    <div class="voice-bar"></div>
+  </div>
+  <div class="voice-transcript" id="voiceTranscript">말씀해주세요...</div>
+  <div class="voice-commands">
+    <span class="voice-cmd-chip">다음 단계</span>
+    <span class="voice-cmd-chip">이전 단계</span>
+    <span class="voice-cmd-chip">다시 보여줘</span>
+    <span class="voice-cmd-chip">완료</span>
+  </div>
+</div>
+<div class="toast-container"></div>
+
+<script src="js/common.js"></script>
+<script>
+// ===================================================
+// RECIPE DATA (상세 레시피 있는 것들)
+// ===================================================
+const recipeData = {
+  croissant: {
+    name:'크루아상', emoji:'🥐', country:'🇫🇷 프랑스', diff:'medium', diffLabel:'🥄 중급',
+    desc:'버터 향 가득한 겹겹이 쌓인 프랑스 정통 페이스트리. 바삭한 겉면과 부드러운 속살의 황금 비율.',
+    time:'2시간', calories:320, bg:'linear-gradient(135deg,#FFE5EC,#FFF0C0)', totalDuration:7200,
+    tags:['페이스트리','버터','구움'], countryKey:'france',
+    ingredients:[
+      {name:'강력분',metric:'500g',us:'4 cups',jp:'3합 3작'},
+      {name:'무염 버터',metric:'250g',us:'1 cup',jp:'2합'},
+      {name:'우유',metric:'250ml',us:'1 cup',jp:'2합'},
+      {name:'설탕',metric:'60g',us:'¼ cup',jp:'4큰술'},
+      {name:'소금',metric:'10g',us:'2 tsp',jp:'2작은술'},
+      {name:'이스트',metric:'20g',us:'¾ oz',jp:'20g'},
+      {name:'달걀',metric:'2개',us:'2 eggs',jp:'2개'},
+    ],
+    steps:[
+      {label:'반죽 준비',text:'밀가루, 설탕, 소금, 이스트를 큰 볼에 넣고 섞어줍니다. 따뜻한 우유(30°C)를 조금씩 넣으며 부드러운 반죽을 만들어주세요.',time:'10분',videoTime:0},
+      {label:'1차 발효',text:'반죽을 랩으로 감싸 따뜻한 곳에서 1시간 동안 1차 발효합니다. 반죽이 2배 크기가 될 때까지 기다려주세요.',time:'1시간',videoTime:600},
+      {label:'버터 판 만들기',text:'차가운 버터를 정사각형으로 납작하게 두들겨 버터 판을 만들어주세요. 냉장고에 30분 휴지합니다.',time:'10분',videoTime:1800},
+      {label:'접기 작업',text:'반죽을 직사각형으로 밀어 버터 판을 넣고 3겹으로 접기를 3번 반복합니다. 각 접기 사이에 30분씩 냉장 휴지합니다.',time:'30분×3',videoTime:3000},
+      {label:'모양 만들기',text:'반죽을 삼각형으로 자른 후 꼭짓점부터 말아 크루아상 모양을 만들어주세요.',time:'20분',videoTime:5400},
+      {label:'2차 발효 & 굽기',text:'오븐 200°C로 예열 후 1시간 발효, 18~20분 굽습니다. 황금빛이 돌 때까지!',time:'1시간 20분',videoTime:6300},
+    ],
+    related:['macaron','choux','tiramisu']
+  },
+  macaron: {
+    name:'마카롱', emoji:'🎂', country:'🇫🇷 프랑스', diff:'hard', diffLabel:'🔥 고급',
+    desc:'알록달록 색깔의 아몬드 메랭게 쿠키, 샌드위치 형태.',
+    time:'3시간', calories:250, bg:'linear-gradient(135deg,#FFD1FF,#FFE5EC)', totalDuration:10800,
+    tags:['아몬드','메랭게','크림'], countryKey:'france',
+    ingredients:[
+      {name:'아몬드 파우더',metric:'150g',us:'1.5 cups',jp:'1합 2작'},
+      {name:'슈가 파우더',metric:'150g',us:'1.5 cups',jp:'1합 2작'},
+      {name:'달걀 흰자',metric:'55g(2개분)',us:'2 egg whites',jp:'2개분'},
+      {name:'설탕',metric:'150g',us:'¾ cup',jp:'1합'},
+      {name:'물',metric:'40ml',us:'3 tbsp',jp:'3큰술'},
+      {name:'식용색소',metric:'소량',us:'a pinch',jp:'소량'},
+    ],
+    steps:[
+      {label:'아몬드 파우더 체질',text:'아몬드 파우더와 슈가 파우더를 꼼꼼히 2번 체질하여 고운 가루를 준비합니다.',time:'10분',videoTime:0},
+      {label:'이탈리안 메랭게',text:'설탕과 물로 118°C 시럽을 만들어 거품 올린 흰자에 천천히 부어 단단한 메랭게를 만듭니다.',time:'20분',videoTime:900},
+      {label:'마카로나쥬',text:'아몬드 혼합물과 메랭게를 섞는 마카로나쥬. 리본처럼 흘러내릴 때까지 적당히 섞어주세요.',time:'10분',videoTime:2700},
+      {label:'파이핑 & 건조',text:'베이킹 시트에 같은 크기의 원형으로 짜고 30~60분 건조합니다.',time:'1시간',videoTime:4500},
+      {label:'굽기',text:'150°C 오븐에서 12~14분 굽습니다. 바닥의 "발"이 생기면 성공!',time:'14분',videoTime:8100},
+      {label:'필링 & 샌드위치',text:'버터크림이나 가나슈 필링을 짜서 샌드위치를 만듭니다.',time:'20분',videoTime:9600},
+    ],
+    related:['croissant','choux','cupcake']
+  },
+  choux: {
+    name:'슈크림', emoji:'🍰', country:'🇫🇷 프랑스', diff:'medium', diffLabel:'🥄 중급',
+    desc:'바삭한 슈 반죽에 달콤한 커스터드 크림이 가득.',
+    time:'2시간', calories:290, bg:'linear-gradient(135deg,#FFFDE5,#FFE5D0)', totalDuration:7200,
+    tags:['슈','커스터드','페이스트리'], countryKey:'france',
+    ingredients:[
+      {name:'버터',metric:'100g',us:'½ cup',jp:'1합'},
+      {name:'물',metric:'250ml',us:'1 cup',jp:'2합'},
+      {name:'밀가루',metric:'150g',us:'1 cup',jp:'1합 2작'},
+      {name:'달걀',metric:'4개',us:'4 eggs',jp:'4개'},
+      {name:'우유(크림용)',metric:'500ml',us:'2 cups',jp:'4합'},
+      {name:'커스터드 파우더',metric:'60g',us:'¼ cup',jp:'4큰술'},
+    ],
+    steps:[
+      {label:'슈 반죽 만들기',text:'물과 버터를 냄비에 끓이다가 밀가루를 한 번에 넣고 강하게 섞어 반죽을 만들어 한 김 식혀주세요.',time:'15분',videoTime:0},
+      {label:'달걀 넣기',text:'식힌 반죽에 달걀을 하나씩 넣어가며 주걱으로 강하게 섞습니다. 삼각형으로 흘러내리면 완성!',time:'15분',videoTime:900},
+      {label:'짜기 & 굽기',text:'짤주머니로 원형으로 짠 후 190°C 오븐에서 25~30분 굽습니다. 중간에 오픈 금지!',time:'35분',videoTime:2000},
+      {label:'커스터드 크림',text:'우유를 데우고 달걀노른자, 설탕, 커스터드 파우더를 넣어 걸쭉해질 때까지 저어주며 익혀주세요.',time:'20분',videoTime:5000},
+      {label:'크림 채우기',text:'완전히 식힌 슈에 크림을 짤주머니로 채워 넣거나 반을 잘라 크림을 올려주세요.',time:'15분',videoTime:6300},
+    ],
+    related:['macaron','croissant','cupcake']
+  },
+  tiramisu: {
+    name:'티라미수', emoji:'🍮', country:'🇮🇹 이탈리아', diff:'easy', diffLabel:'🌿 초급',
+    desc:'에스프레소와 마스카포네 치즈의 완벽한 조화, 이탈리아 정통 디저트.',
+    time:'30분 + 냉장 4시간', calories:410, bg:'linear-gradient(135deg,#E5F4FF,#FFF0E5)', totalDuration:1800,
+    tags:['커피','마스카포네','레이디핑거'], countryKey:'italy',
+    ingredients:[
+      {name:'마스카포네 치즈',metric:'500g',us:'2 cups',jp:'4합'},
+      {name:'달걀',metric:'4개',us:'4 eggs',jp:'4개'},
+      {name:'설탕',metric:'80g',us:'⅓ cup',jp:'5큰술'},
+      {name:'에스프레소',metric:'300ml',us:'1¼ cup',jp:'2합 2작'},
+      {name:'레이디 핑거',metric:'20개',us:'20 pieces',jp:'20개'},
+      {name:'코코아 파우더',metric:'적당량',us:'as needed',jp:'적당량'},
+    ],
+    steps:[
+      {label:'에스프레소 준비',text:'진한 에스프레소 300ml를 내려 식혀두세요. 럼이나 커피 리큐르를 조금 넣으면 더 풍부해집니다.',time:'10분',videoTime:0},
+      {label:'크림 만들기',text:'달걀 노른자와 설탕을 크림 색이 될 때까지 휘핑합니다. 마스카포네를 넣고 부드럽게 섞어주세요.',time:'10분',videoTime:300},
+      {label:'레이디 핑거 적시기',text:'레이디 핑거를 에스프레소에 빠르게 담갔다가 용기 바닥에 깔아줍니다.',time:'5분',videoTime:900},
+      {label:'레이어링',text:'레이디 핑거 위에 크림을 넉넉히 펴바르고 2~3층 반복합니다.',time:'5분',videoTime:1200},
+      {label:'냉장 숙성',text:'코코아 파우더를 체로 뿌린 후 냉장고에 최소 4시간 숙성합니다.',time:'4시간+',videoTime:1500},
+    ],
+    related:['pannacotta','croissant','mochi']
+  },
+  mochi: {
+    name:'다이후쿠 모찌', emoji:'🍡', country:'🇯🇵 일본', diff:'medium', diffLabel:'🥄 중급',
+    desc:'쫄깃한 찹쌀 반죽 안에 달콤한 팥소가 가득, 일본 전통 화과자.',
+    time:'1시간', calories:180, bg:'linear-gradient(135deg,#FFE5F4,#E5F0FF)', totalDuration:3600,
+    tags:['화과자','찹쌀','팥'], countryKey:'japan',
+    ingredients:[
+      {name:'찹쌀가루',metric:'200g',us:'1.5 cups',jp:'1합 2작'},
+      {name:'설탕',metric:'100g',us:'½ cup',jp:'6큰술'},
+      {name:'물',metric:'200ml',us:'¾ cup',jp:'1합 2작'},
+      {name:'팥소',metric:'300g',us:'10 oz',jp:'2합'},
+      {name:'감자전분',metric:'적당량',us:'as needed',jp:'적당량'},
+    ],
+    steps:[
+      {label:'재료 혼합',text:'찹쌀가루와 설탕을 잘 섞은 후 물을 조금씩 넣어 덩어리 없이 섞어주세요.',time:'5분',videoTime:0},
+      {label:'전자레인지 조리',text:'전자레인지 500W로 2분 가열 후 잘 섞어주고, 다시 2분 더 가열합니다.',time:'10분',videoTime:300},
+      {label:'반죽 늘리기',text:'전분을 뿌린 도마 위에 뜨거운 반죽을 올려 납작하게 눌러줍니다.',time:'5분',videoTime:900},
+      {label:'팥소 넣기',text:'반죽을 작은 원형으로 잘라 팥소를 넣고 잘 봉합합니다.',time:'15분',videoTime:1800},
+      {label:'완성 & 플레이팅',text:'전분을 가볍게 털어내고 냉장고에 30분 보관하면 더 쫄깃해집니다.',time:'30분',videoTime:3000},
+    ],
+    related:['dango','croissant','gulabjamun']
+  },
+  dango: {
+    name:'당고', emoji:'🍢', country:'🇯🇵 일본', diff:'easy', diffLabel:'🌿 초급',
+    desc:'대나무 꼬치에 꿴 쫄깃한 쌀 경단, 달콤한 간장 소스와 함께.',
+    time:'45분', calories:160, bg:'linear-gradient(135deg,#E5FFE5,#FFFDE5)', totalDuration:2700,
+    tags:['꼬치','경단','간장'], countryKey:'japan',
+    ingredients:[
+      {name:'찹쌀가루',metric:'100g',us:'¾ cup',jp:'1합'},
+      {name:'쌀가루',metric:'100g',us:'¾ cup',jp:'1합'},
+      {name:'따뜻한 물',metric:'180ml',us:'¾ cup',jp:'1합 2작'},
+      {name:'간장(타레용)',metric:'3큰술',us:'3 tbsp',jp:'3큰술'},
+      {name:'미림',metric:'3큰술',us:'3 tbsp',jp:'3큰술'},
+      {name:'설탕',metric:'2큰술',us:'2 tbsp',jp:'2큰술'},
+    ],
+    steps:[
+      {label:'반죽 만들기',text:'찹쌀가루와 쌀가루를 섞고 따뜻한 물을 넣어 귓볼 정도의 부드러운 반죽을 만들어주세요.',time:'10분',videoTime:0},
+      {label:'경단 빚기',text:'반죽을 작은 공 모양(직경 2cm)으로 동그랗게 빚어줍니다.',time:'15분',videoTime:600},
+      {label:'삶기',text:'끓는 물에 경단을 넣고 3~4분 또는 물 위로 떠오른 후 2분 더 삶아줍니다.',time:'10분',videoTime:1200},
+      {label:'꼬치에 꿰기',text:'3~5개씩 대나무 꼬치에 꿰어주세요.',time:'5분',videoTime:2000},
+      {label:'미타라시 소스',text:'간장, 미림, 설탕, 전분물을 냄비에 끓여 걸쭉한 소스를 만들고 당고에 발라 살짝 구워줍니다.',time:'5분',videoTime:2300},
+    ],
+    related:['mochi','tanghulu','hotteok']
+  },
+  hotteok: {
+    name:'호떡', emoji:'🥮', country:'🇰🇷 한국', diff:'easy', diffLabel:'🌿 초급',
+    desc:'달콤한 흑설탕이 흘러내리는 한국의 겨울 대표 간식.',
+    time:'40분', calories:280, bg:'linear-gradient(135deg,#FFE5E5,#FFF0D0)', totalDuration:2400,
+    tags:['흑설탕','겨울','간식'], countryKey:'korea',
+    ingredients:[
+      {name:'밀가루',metric:'300g',us:'2.5 cups',jp:'2합'},
+      {name:'이스트',metric:'5g',us:'1 tsp',jp:'1작은술'},
+      {name:'설탕',metric:'20g',us:'1.5 tbsp',jp:'1.5큰술'},
+      {name:'따뜻한 물',metric:'200ml',us:'¾ cup',jp:'1합 2작'},
+      {name:'흑설탕(속재료)',metric:'100g',us:'½ cup',jp:'6큰술'},
+      {name:'계피가루',metric:'1작은술',us:'1 tsp',jp:'1작은술'},
+      {name:'식용유',metric:'적당량',us:'as needed',jp:'적당량'},
+    ],
+    steps:[
+      {label:'반죽 만들기',text:'밀가루, 이스트, 설탕을 섞고 따뜻한 물을 넣어 부드럽게 반죽합니다. 20분 발효합니다.',time:'25분',videoTime:0},
+      {label:'속재료 준비',text:'흑설탕, 계피가루, 잘게 부순 견과류(선택)를 잘 섞어 속재료를 만들어주세요.',time:'5분',videoTime:600},
+      {label:'반죽 나누기',text:'발효된 반죽을 작은 공 모양으로 나눠 속재료를 넣고 잘 봉합합니다.',time:'10분',videoTime:1200},
+      {label:'굽기',text:'기름을 두른 팬에 반죽을 올리고 납작하게 눌러가며 양면을 황금빛이 될 때까지 굽습니다.',time:'5분',videoTime:1800},
+    ],
+    related:['mochi','churros','tanghulu']
+  },
+  cupcake: {
+    name:'컵케이크', emoji:'🧁', country:'🇺🇸 미국', diff:'easy', diffLabel:'🌿 초급',
+    desc:'화려한 버터크림으로 장식된 달콤한 미국식 소형 케이크.',
+    time:'50분', calories:360, bg:'linear-gradient(135deg,#FFF0E5,#FFE5F0)', totalDuration:3000,
+    tags:['버터크림','파티','장식'], countryKey:'usa',
+    ingredients:[
+      {name:'박력분',metric:'200g',us:'1.5 cups',jp:'1합 4작'},
+      {name:'버터',metric:'100g',us:'½ cup',jp:'1합'},
+      {name:'설탕',metric:'180g',us:'¾ cup',jp:'1합 2작'},
+      {name:'달걀',metric:'2개',us:'2 eggs',jp:'2개'},
+      {name:'우유',metric:'120ml',us:'½ cup',jp:'1합'},
+      {name:'슈가 파우더(프로스팅용)',metric:'300g',us:'2.5 cups',jp:'2합 2작'},
+    ],
+    steps:[
+      {label:'반죽 만들기',text:'버터를 크림 상태로 만들고 설탕을 넣어 fluffy해질 때까지 휘핑합니다.',time:'15분',videoTime:0},
+      {label:'가루 넣기',text:'체 친 박력분과 우유를 번갈아가며 넣어 주걱으로 가볍게 섞어주세요.',time:'5분',videoTime:600},
+      {label:'굽기',text:'유산지 컵에 반죽을 70% 채우고 170°C 오븐에서 20분 굽습니다.',time:'25분',videoTime:1200},
+      {label:'프로스팅',text:'버터와 슈가 파우더로 버터크림을 만들어 짤주머니로 데코레이션합니다.',time:'15분',videoTime:2400},
+    ],
+    related:['macaron','choux','gulabjamun']
+  },
+  gulabjamun: {
+    name:'굴랍 자문', emoji:'🍯', country:'🇮🇳 인도', diff:'medium', diffLabel:'🥄 중급',
+    desc:'장미수 시럽에 담긴 부드러운 우유 반죽 볼.',
+    time:'1.5시간', calories:350, bg:'linear-gradient(135deg,#FFF9E5,#FFE5C0)', totalDuration:5400,
+    tags:['장미수','시럽','우유'], countryKey:'india',
+    ingredients:[
+      {name:'우유 파우더(khoya)',metric:'200g',us:'1.5 cups',jp:'1합 4작'},
+      {name:'박력분',metric:'50g',us:'⅓ cup',jp:'4큰술'},
+      {name:'베이킹 소다',metric:'1/4 tsp',us:'¼ tsp',jp:'소량'},
+      {name:'설탕(시럽용)',metric:'400g',us:'2 cups',jp:'3합 2작'},
+      {name:'장미수',metric:'1 tsp',us:'1 tsp',jp:'1작은술'},
+      {name:'기(정제버터)',metric:'튀김용',us:'for frying',jp:'튀김용'},
+    ],
+    steps:[
+      {label:'시럽 만들기',text:'설탕과 물을 1:2 비율로 끓여 완전히 녹인 뒤 장미수를 넣어 향기로운 시럽을 만들어주세요.',time:'15분',videoTime:0},
+      {label:'반죽 만들기',text:'우유 파우더, 밀가루, 베이킹 소다를 섞고 우유를 조금씩 넣어 부드럽고 끈적한 반죽을 만드세요.',time:'10분',videoTime:900},
+      {label:'볼 모양 만들기',text:'반죽을 작은 공 모양으로 빚어주세요. 표면에 금이 가면 안 됩니다.',time:'15분',videoTime:1800},
+      {label:'튀기기',text:'기(정제버터)를 중불로 가열하여 반죽 볼을 황금빛 갈색이 될 때까지 뒤집어가며 튀겨주세요.',time:'20분',videoTime:2700},
+      {label:'시럽에 담그기',text:'따뜻한 시럽에 뜨거운 굴랍 자문을 넣고 최소 30분 담가 속까지 시럽이 배어들게 합니다.',time:'30분',videoTime:3900},
+    ],
+    related:['mochi','tanghulu','hotteok']
+  },
+  churros: {
+    name:'추로스', emoji:'🍩', country:'🇲🇽 멕시코', diff:'easy', diffLabel:'🌿 초급',
+    desc:'바삭하고 달콤한 계피 설탕 도넛 스틱, 초콜릿 소스와 함께.',
+    time:'30분', calories:340, bg:'linear-gradient(135deg,#FFE5C0,#FFF0D0)', totalDuration:1800,
+    tags:['계피설탕','초콜릿','튀김'], countryKey:'mexico',
+    ingredients:[
+      {name:'밀가루',metric:'200g',us:'1.5 cups',jp:'1합 4작'},
+      {name:'물',metric:'250ml',us:'1 cup',jp:'2합'},
+      {name:'버터',metric:'50g',us:'3 tbsp',jp:'4큰술'},
+      {name:'소금',metric:'1 tsp',us:'1 tsp',jp:'1작은술'},
+      {name:'계피 설탕',metric:'100g',us:'½ cup',jp:'6큰술'},
+      {name:'식용유',metric:'튀김용',us:'for frying',jp:'튀김용'},
+    ],
+    steps:[
+      {label:'반죽 만들기',text:'물, 버터, 소금을 끓인 뒤 불을 끄고 밀가루를 넣어 덩어리 없이 잘 섞어주세요.',time:'10분',videoTime:0},
+      {label:'짜기',text:'별모양 깍지를 낀 짤주머니에 반죽을 담아 15~20cm 길이로 짜주세요.',time:'5분',videoTime:600},
+      {label:'튀기기',text:'180°C 기름에 넣어 황금빛 갈색이 될 때까지 2~3분 튀겨주세요.',time:'10분',videoTime:1000},
+      {label:'설탕 코팅',text:'기름을 뺀 추로스를 계피 설탕에 굴려 코팅하세요.',time:'5분',videoTime:1500},
+    ],
+    related:['tanghulu','hotteok','dango']
+  },
+  tanghulu: {
+    name:'탕후루', emoji:'🍡', country:'🇨🇳 중국', diff:'easy', diffLabel:'🌿 초급',
+    desc:'과일을 꼬치에 꿰어 바삭한 설탕 코팅을 입힌 중국 길거리 음식.',
+    time:'30분', calories:200, bg:'linear-gradient(135deg,#FFE5E5,#E5F0FF)', totalDuration:1800,
+    tags:['설탕코팅','꼬치','길거리'], countryKey:'china',
+    ingredients:[
+      {name:'딸기 또는 포도',metric:'20개',us:'20 pieces',jp:'20개'},
+      {name:'설탕',metric:'300g',us:'1.5 cups',jp:'2합'},
+      {name:'물',metric:'100ml',us:'⅓ cup',jp:'8큰술'},
+      {name:'물엿',metric:'2큰술',us:'2 tbsp',jp:'2큰술'},
+    ],
+    steps:[
+      {label:'과일 준비',text:'과일을 씻어 물기를 완전히 제거합니다. 물기가 있으면 설탕이 잘 붙지 않아요!',time:'10분',videoTime:0},
+      {label:'꼬치 꿰기',text:'대나무 꼬치에 과일을 2~4개씩 꿰어줍니다.',time:'5분',videoTime:300},
+      {label:'시럽 만들기',text:'설탕, 물, 물엿을 냄비에 넣고 끓여 160°C까지 가열합니다. 섞지 말고 기다려주세요!',time:'10분',videoTime:600},
+      {label:'코팅하기',text:'꼬치를 시럽에 빠르게 담가 돌리며 고르게 코팅하고 베이킹 시트 위에 올려 굳혀주세요.',time:'5분',videoTime:1400},
+    ],
+    related:['churros','dango','mochi']
+  },
+  pannacotta: {
+    name:'판나코타', emoji:'🍮', country:'🇮🇹 이탈리아', diff:'easy', diffLabel:'🌿 초급',
+    desc:'부드럽고 실키한 이탈리아식 크림 젤리 디저트.',
+    time:'2시간+', calories:330, bg:'linear-gradient(135deg,#F0F4FF,#FFE5F0)', totalDuration:1200,
+    tags:['젤리','크림','바닐라'], countryKey:'italy',
+    ingredients:[
+      {name:'생크림',metric:'500ml',us:'2 cups',jp:'4합'},
+      {name:'우유',metric:'100ml',us:'⅓ cup',jp:'8큰술'},
+      {name:'설탕',metric:'60g',us:'¼ cup',jp:'4큰술'},
+      {name:'젤라틴 시트',metric:'4장',us:'4 sheets',jp:'4장'},
+      {name:'바닐라 빈',metric:'1개',us:'1 pod',jp:'1개'},
+    ],
+    steps:[
+      {label:'젤라틴 불리기',text:'젤라틴 시트를 찬물에 5분 담가 부드럽게 불려주세요.',time:'5분',videoTime:0},
+      {label:'크림 데우기',text:'냄비에 생크림, 우유, 설탕, 바닐라를 넣고 중불로 설탕이 녹을 때까지 데웁니다.',time:'10분',videoTime:300},
+      {label:'젤라틴 녹이기',text:'불린 젤라틴의 물기를 꼭 짜서 뜨거운 크림 혼합물에 넣고 완전히 녹여주세요.',time:'3분',videoTime:900},
+      {label:'컵에 붓기',text:'체로 한 번 걸러 잔이나 틀에 부어주세요. 실온에서 식힌 후 냉장고에 4시간 이상 굳혀주세요.',time:'4시간+',videoTime:1100},
+    ],
+    related:['tiramisu','choux','cupcake']
+  },
+};
+
+// ===================================================
+// ALL DESSERTS (목록용 - explore.html과 동일 데이터)
+// ===================================================
+const BG = {
+  fr:'linear-gradient(135deg,#FFE5EC,#FFF0C0)', jp:'linear-gradient(135deg,#FFE5F4,#E5F0FF)',
+  it:'linear-gradient(135deg,#E5F4FF,#FFF0E5)', kr:'linear-gradient(135deg,#FFE5E5,#FFF0D0)',
+  us:'linear-gradient(135deg,#FFF0E5,#FFE5F0)', in:'linear-gradient(135deg,#FFF9E5,#FFE5C0)',
+  cn:'linear-gradient(135deg,#FFE5E5,#E5F0FF)', mx:'linear-gradient(135deg,#FFE5C0,#FFF0D0)',
+  pt:'linear-gradient(135deg,#FFFDE5,#FFE5C0)', tr:'linear-gradient(135deg,#FFF5CC,#FFE0A0)',
+  gr:'linear-gradient(135deg,#FFF9E5,#FFE8B0)', br:'linear-gradient(135deg,#FFE5CC,#F5D5A0)',
+  th:'linear-gradient(135deg,#FFF5CC,#E5FFD0)', es:'linear-gradient(135deg,#FFE5E5,#FFFDE5)',
+  de:'linear-gradient(135deg,#E5D0FF,#FFD5D5)', vn:'linear-gradient(135deg,#FFFDE5,#E5FFD0)',
+  at:'linear-gradient(135deg,#E5D0C0,#D0B090)', uk:'linear-gradient(135deg,#E5F0FF,#F0E5FF)',
+  ma:'linear-gradient(135deg,#FFE8D0,#FFDAB0)', ar:'linear-gradient(135deg,#E5FFE5,#D0F0D0)',
+  au:'linear-gradient(135deg,#E5F5FF,#D0EAFF)', ca:'linear-gradient(135deg,#FFE5E0,#FFD5C0)',
+  my:'linear-gradient(135deg,#E5FFE5,#FFFAD0)', id:'linear-gradient(135deg,#FFF0D0,#FFE5B0)',
+  ph:'linear-gradient(135deg,#FFE5F0,#FFD5E0)', sg:'linear-gradient(135deg,#E5FFF5,#D0FFE8)',
+  ru:'linear-gradient(135deg,#E5E5FF,#D5D5FF)', pl:'linear-gradient(135deg,#FFE5E5,#FFD5D5)',
+  be:'linear-gradient(135deg,#FFFDE5,#FFF5C0)', ch:'linear-gradient(135deg,#FFE5E5,#F5E5E5)',
+  se:'linear-gradient(135deg,#E5F0FF,#D5E8FF)', no:'linear-gradient(135deg,#E5E5FF,#D0D5FF)',
+  fi:'linear-gradient(135deg,#E5FFF5,#CFFFD5)',
+};
+// Auto-generate slug from Korean name if recipe is empty
+function makeSlug(name) {
+  return 'auto_' + name
+    .replace(/[^가-힣a-zA-Z0-9]/g,'')
+    .toLowerCase()
+    .substring(0,20);
+}
+const D=(id,name,emoji,country,ck,flag,diff,tags,origin,desc,time,bgk,recipe)=>
+  ({id,name,emoji,country,countryKey:ck,flag,diff,tags,origin,desc,time,bg:BG[bgk]||BG.fr,
+    recipe: recipe || makeSlug(name)});
+
+const allDesserts=[
+D(1,'크루아상','🥐','프랑스','france','🇫🇷','medium',['페이스트리','버터','구움'],'파리','버터 향 가득한 겹겹이 쌓인 프랑스 정통 페이스트리','2h','fr','croissant'),
+D(2,'마카롱','🎂','프랑스','france','🇫🇷','hard',['아몬드','메랭게','크림'],'파리','알록달록 색깔의 아몬드 메랭게 쿠키, 샌드위치 형태','3h','fr','macaron'),
+D(3,'슈크림','🍰','프랑스','france','🇫🇷','medium',['슈','커스터드','페이스트리'],'파리','바삭한 슈 반죽에 달콤한 커스터드 크림이 가득','2h','fr','choux'),
+D(4,'폰당 오 쇼콜라','🍫','프랑스','france','🇫🇷','medium',['초콜릿','용암','케이크'],'파리','겉은 촉촉하고 속에서 초콜릿이 흘러내리는 용암 케이크','30m','fr',''),
+D(5,'크레이프','🫓','프랑스','france','🇫🇷','easy',['얇은팬케이크','버터','레몬'],'브르타뉴','얇고 부드러운 프랑스 팬케이크, 달콤하거나 짭조름하게','30m','fr',''),
+D(6,'에클레어','🍫','프랑스','france','🇫🇷','medium',['슈','초콜릿','커스터드'],'파리','슈 반죽에 크림을 채우고 초콜릿으로 덮은 긴 모양 페이스트리','1.5h','fr',''),
+D(7,'밀푀유','🥐','프랑스','france','🇫🇷','hard',['퍼프','바닐라','크림'],'파리','천 겹의 퍼프 페이스트리에 바닐라 크림을 넣은 프랑스 클래식','3h','fr',''),
+D(8,'타르트 타탱','🍎','프랑스','france','🇫🇷','medium',['사과','캐러멜','타르트'],'솔로뉴','사과를 캐러멜로 조린 후 뒤집어 굽는 업사이드다운 타르트','1.5h','fr',''),
+D(9,'갈레트 데 루아','🥐','프랑스','france','🇫🇷','hard',['아몬드','크림','페이스트리'],'파리','아몬드 크림을 채운 퍼프 페이스트리, 1월 주현절 전통 케이크','2.5h','fr',''),
+D(10,'마들렌','🍪','프랑스','france','🇫🇷','easy',['조개','버터','레몬'],'코메르시','버터와 레몬 향이 나는 조개 모양의 촉촉한 프랑스 작은 케이크','45m','fr',''),
+D(11,'칸넬레','🍮','프랑스','france','🇫🇷','medium',['럼','바닐라','홈통'],'보르도','럼과 바닐라 향의 바삭한 겉면과 쫄깃한 속을 가진 보르도 전통 과자','2h','fr',''),
+D(12,'파리-브레스트','🍩','프랑스','france','🇫🇷','hard',['슈','프랄리네','크림'],'파리','파리-브레스트 자전거 경주를 기념해 만든 링 모양 슈 페이스트리','2.5h','fr',''),
+D(13,'사바랭','🍰','프랑스','france','🇫🇷','medium',['럼시럽','크림','과일'],'파리','럼 시럽에 흠뻑 적신 링 모양의 효모 케이크','2h','fr',''),
+D(14,'크로캉부슈','🎂','프랑스','france','🇫🇷','hard',['슈','캐러멜','탑'],'파리','슈크림을 캐러멜로 쌓아 올린 웅장한 프랑스 웨딩 케이크 타워','4h','fr',''),
+D(15,'튀일','🍪','프랑스','france','🇫🇷','medium',['아몬드','얇은','구움'],'파리','얇고 바삭한 아몬드 쿠키, 기왓장 모양으로 구워 곡선이 아름다운','1h','fr',''),
+D(16,'플로랑탱','🍪','프랑스','france','🇫🇷','medium',['아몬드','캐러멜','초콜릿'],'파리','아몬드와 캐러멜이 박힌 얇은 쿠키, 초콜릿으로 밑면을 코팅','1h','fr',''),
+D(17,'부셰 드 노엘','🎂','프랑스','france','🇫🇷','hard',['크리스마스','통나무','초콜릿'],'파리','크리스마스 전통 통나무 모양 케이크','2.5h','fr',''),
+D(18,'오페라 케이크','🎂','프랑스','france','🇫🇷','hard',['커피','초콜릿','아몬드'],'파리','커피 시럽 적신 아몬드 스폰지에 커피·초콜릿 크림을 켜켜이 쌓은 케이크','3h','fr',''),
+D(19,'다이후쿠 모찌','🍡','일본','japan','🇯🇵','medium',['화과자','찹쌀','팥'],'전통','쫄깃한 찹쌀 반죽 안에 달콤한 팥소가 가득한 일본 전통 화과자','1h','jp','mochi'),
+D(20,'당고','🍢','일본','japan','🇯🇵','easy',['꼬치','경단','간장'],'전통','대나무 꼬치에 꿴 쫄깃한 쌀 경단, 달콤한 간장 소스와 함께','45m','jp','dango'),
+D(21,'도라야키','🥞','일본','japan','🇯🇵','easy',['팥소','팬케이크','꿀'],'도쿄','둥글고 폭신한 팬케이크 두 장 사이에 달콤한 팥소를 넣은 일본 과자','40m','jp',''),
+D(22,'요칸','🍮','일본','japan','🇯🇵','easy',['팥','한천','묵'],'교토','팥과 한천으로 만든 부드러운 일본 전통 젤리 과자','1.5h','jp',''),
+D(23,'안미츠','🍧','일본','japan','🇯🇵','easy',['한천','팥','미츠'],'도쿄','한천 젤리, 팥, 과일을 시럽에 곁들인 일본 전통 빙수 디저트','30m','jp',''),
+D(24,'와라비모찌','🍡','일본','japan','🇯🇵','easy',['고사리','키나코','흑밀'],'교토','고사리 전분으로 만든 투명하고 쫄깃한 모찌, 콩가루와 흑설탕 시럽과 함께','45m','jp',''),
+D(25,'나마가시','🌸','일본','japan','🇯🇵','hard',['생화과자','팥','정교함'],'전국','계절을 표현한 정교한 일본 생 화과자, 다도에서 차와 함께 먹는','3h','jp',''),
+D(26,'롤케이크','🍥','일본','japan','🇯🇵','medium',['스폰지','크림','딸기'],'도쿄','부드러운 스폰지에 생크림을 듬뿍 올려 말아낸 일본식 롤케이크','1.5h','jp',''),
+D(27,'크레이프(하라주쿠)','🫓','일본','japan','🇯🇵','easy',['하라주쿠','딸기','크림'],'도쿄','하라주쿠 스타일로 원뿔형으로 돌돌 말아 각종 토핑을 올린 크레이프','20m','jp',''),
+D(28,'몽블랑','🌰','일본','japan','🇯🇵','medium',['밤','크림','타르트'],'전국','밤 크림을 국수처럼 짜 올린 일본식 몽블랑, 가을의 대표 디저트','1.5h','jp',''),
+D(29,'푸딩(푸링)','🍮','일본','japan','🇯🇵','easy',['달걀','커스터드','캐러멜'],'전국','부드럽고 쫄깃한 일본식 캐러멜 커스터드 푸딩','1h','jp',''),
+D(30,'이치고 다이후쿠','🍓','일본','japan','🇯🇵','medium',['딸기','팥','모찌'],'도쿄','싱싱한 딸기를 팥소와 함께 모찌로 감싼 인기 생화과자','1h','jp',''),
+D(31,'카스테라','🍰','일본','japan','🇯🇵','medium',['포르투갈','스펀지','꿀'],'나가사키','포르투갈에서 전래된 나가사키 전통 꿀 스폰지 케이크','1.5h','jp',''),
+D(32,'타이야키','🐟','일본','japan','🇯🇵','easy',['물고기','팥','와플'],'도쿄','물고기 모양 틀에 구운 달콤한 팥소 가득한 일본 길거리 간식','30m','jp',''),
+D(33,'안판','🍞','일본','japan','🇯🇵','easy',['팥소','빵','아즈키'],'도쿄','부드러운 빵 안에 달콤한 팥소를 넣은 일본 국민 빵','1h','jp',''),
+D(34,'쿠즈키리','🍮','일본','japan','🇯🇵','medium',['칡','흑설탕','쿠즈'],'교토','칡전분으로 만든 투명한 국수 모양 과자에 흑설탕 시럽을 곁들인 여름 디저트','1h','jp',''),
+D(35,'쿠키슈','🍪','일본','japan','🇯🇵','medium',['쿠키도','슈','크림'],'전국','쿠키 반죽을 올려 구워 바삭한 식감을 더한 크림이 가득한 슈크림','1.5h','jp',''),
+D(36,'아이스 모나카','🍦','일본','japan','🇯🇵','easy',['모나카','아이스','웨이퍼'],'전국','바삭한 웨이퍼 모나카 사이에 아이스크림을 끼워 먹는 여름 간식','20m','jp',''),
+D(37,'호떡','🥮','한국','korea','🇰🇷','easy',['흑설탕','겨울','간식'],'전국','달콤한 흑설탕이 흘러내리는 한국의 겨울 대표 간식','40m','kr','hotteok'),
+D(38,'약과','🍯','한국','korea','🇰🇷','medium',['전통','꿀','한과'],'고려','밀가루와 참기름으로 반죽하여 튀긴 후 꿀에 담근 한국 전통 한과','2h','kr',''),
+D(39,'화전','🌸','한국','korea','🇰🇷','easy',['꽃','찹쌀','봄'],'전통','찹쌀 반죽 위에 꽃잎을 올려 지진 한국 전통 꽃 부침개','45m','kr',''),
+D(40,'팥빙수','🍧','한국','korea','🇰🇷','easy',['빙수','팥','얼음'],'전국','곱게 간 얼음 위에 달콤한 팥, 떡, 과일을 올린 여름 대표 디저트','20m','kr',''),
+D(41,'인절미','🍡','한국','korea','🇰🇷','medium',['찹쌀','콩가루','떡'],'전통','찹쌀로 만든 쫄깃한 떡에 노란 콩가루를 골고루 묻힌 한국 전통 떡','1.5h','kr',''),
+D(42,'경단','🟤','한국','korea','🇰🇷','easy',['찹쌀','경단','고물'],'전통','찹쌀가루로 빚어 삶은 동글동글한 경단, 다양한 고물을 묻혀 완성','1h','kr',''),
+D(43,'송편','🌕','한국','korea','🇰🇷','medium',['추석','쌀','소나무'],'전통','추석에 솔잎을 깔고 쪄낸 반달 모양 쌀 떡','2h','kr',''),
+D(44,'식혜','🥤','한국','korea','🇰🇷','medium',['식혜','엿기름','밥'],'전통','엿기름으로 삭힌 달콤한 한국 전통 쌀 음료','3h','kr',''),
+D(45,'수정과','🫖','한국','korea','🇰🇷','easy',['계피','생강','곶감'],'전통','계피와 생강으로 끓인 국물에 곶감을 넣은 달콤 매콤한 전통 음료','40m','kr',''),
+D(46,'약식','🍚','한국','korea','🇰🇷','medium',['찹쌀','밤','대추'],'전통','찹쌀에 밤·대추·잣을 넣고 간장으로 달콤하게 조린 전통 약밥','2.5h','kr',''),
+D(47,'대추란','🟤','한국','korea','🇰🇷','easy',['대추','견과류','한과'],'전통','대추를 씨를 빼고 견과류와 꿀을 채워 돌돌 만 달콤한 한과','1h','kr',''),
+D(48,'오란다','🍯','한국','korea','🇰🇷','medium',['쌀과자','캐러멜','겨울'],'전통','튀긴 쌀 과자에 달콤한 캐러멜을 입혀 굳힌 바삭한 한국 전통 과자','1.5h','kr',''),
+D(49,'흑임자 라테','🖤','한국','korea','🇰🇷','easy',['흑임자','크림','현대한과'],'전국','고소한 흑임자 크림을 듬뿍 올린 현대식 한국 디저트 음료','15m','kr',''),
+D(50,'개성주악','🍩','한국','korea','🇰🇷','medium',['개성','찹쌀','꿀'],'개성','찹쌀가루를 막걸리로 반죽해 튀긴 후 꿀에 버무린 개성 전통 한과','2h','kr',''),
+D(51,'티라미수','🍮','이탈리아','italy','🇮🇹','easy',['커피','마스카포네','레이디핑거'],'베네토','에스프레소와 마스카포네 치즈의 완벽한 조화','30m','it','tiramisu'),
+D(52,'판나코타','🍮','이탈리아','italy','🇮🇹','easy',['젤리','크림','바닐라'],'피에몬테','부드럽고 실키한 이탈리아식 크림 젤리 디저트','2h+','it','pannacotta'),
+D(53,'카놀리','🍥','이탈리아','italy','🇮🇹','medium',['리코타','튜브','시칠리아'],'시칠리아','바삭한 튜브 모양 반죽에 달콤한 리코타 크림을 채운 시칠리아 디저트','2h','it',''),
+D(54,'젤라또','🍦','이탈리아','italy','🇮🇹','medium',['아이스크림','밀도','과일'],'피렌체','일반 아이스크림보다 밀도 높고 진한 이탈리아 전통 아이스크림','2h','it',''),
+D(55,'파네토네','🍞','이탈리아','italy','🇮🇹','hard',['크리스마스','건포도','밀라노'],'밀라노','건포도와 오렌지 껍질이 들어간 이탈리아 크리스마스 전통 케이크 빵','6h','it',''),
+D(56,'부디노','🍮','이탈리아','italy','🇮🇹','easy',['초콜릿','크림','디저트'],'전국','진한 초콜릿 크림으로 만든 이탈리아 전통 푸딩 디저트','1h','it',''),
+D(57,'크로스타타','🥧','이탈리아','italy','🇮🇹','easy',['잼','타르트','파이'],'전국','달콤한 잼을 채운 이탈리아 전통 타르트, 격자 무늬가 아름다운','1.5h','it',''),
+D(58,'조폴리','🍩','이탈리아','italy','🇮🇹','easy',['베네치아','튀김','리코타'],'베네치아','리코타 치즈로 만든 카니발 튀김 과자, 슈가 파우더를 솔솔 뿌려','1h','it',''),
+D(59,'아마레티','🍪','이탈리아','italy','🇮🇹','easy',['아몬드','머랭','쿠키'],'사로노','아몬드와 살구씨를 갈아 만든 이탈리아 전통 크리스피 쿠키','1h','it',''),
+D(60,'스트루폴리','🍩','이탈리아','italy','🇮🇹','medium',['꿀','프리터','크리스마스'],'나폴리','꿀을 입힌 이탈리아 크리스마스 튀김 반죽 볼','1.5h','it',''),
+D(61,'컵케이크','🧁','미국','usa','🇺🇸','easy',['버터크림','파티','장식'],'미국','화려한 버터크림 프로스팅으로 장식된 달콤한 미국식 소형 케이크','50m','us','cupcake'),
+D(62,'브라우니','🍫','미국','usa','🇺🇸','easy',['초콜릿','호두','촉촉함'],'뉴욕','촉촉하고 진한 초콜릿 브라우니, 호두를 넣으면 더 맛있는','45m','us',''),
+D(63,'뉴욕 치즈케이크','🍰','미국','usa','🇺🇸','medium',['크림치즈','뉴욕','진한'],'뉴욕','진하고 크리미한 크림치즈가 듬뿍 들어간 뉴욕 스타일 치즈케이크','3h','us',''),
+D(64,'애플 파이','🍎','미국','usa','🇺🇸','medium',['사과','계피','파이'],'전통','황금빛 크러스트에 계피 향 가득한 사과 필링이 든 미국의 국민 파이','2h','us',''),
+D(65,'초콜릿 칩 쿠키','🍪','미국','usa','🇺🇸','easy',['초코칩','버터','쫄깃'],'미국','바삭한 가장자리와 쫄깃한 중심을 가진 미국 최고 인기 쿠키','1h','us',''),
+D(66,'도넛','🍩','미국','usa','🇺🇸','medium',['글레이즈','링','튀김'],'뉴욕','달콤한 글레이즈 코팅의 링 모양 튀김 반죽','1.5h','us',''),
+D(67,'피넛버터 쿠키','🥜','미국','usa','🇺🇸','easy',['땅콩버터','포크','격자'],'미국','포크로 격자 무늬를 낸 바삭하고 고소한 미국 전통 땅콩버터 쿠키','1h','us',''),
+D(68,'레드 벨벳 케이크','🎂','미국','usa','🇺🇸','medium',['레드','크림치즈','벨벳'],'미국 남부','선명한 빨간 스폰지에 크림치즈 프로스팅이 가득한 케이크','2h','us',''),
+D(69,'스모어','🍫','미국','usa','🇺🇸','easy',['마시멜로','그레이엄','캠핑'],'미국','구운 마시멜로와 초콜릿을 그레이엄 크래커 사이에 끼운 캠핑 간식','15m','us',''),
+D(70,'키 라임 파이','🍋','미국','usa','🇺🇸','easy',['라임','크림','파이'],'플로리다','상큼한 키 라임 즙을 넣은 플로리다 전통 크리미 파이','1.5h','us',''),
+D(71,'탕후루','🍡','중국','china','🇨🇳','easy',['설탕코팅','꼬치','길거리'],'베이징','과일을 꼬치에 꿰어 바삭한 설탕 코팅을 입힌 중국 길거리 음식','30m','cn','tanghulu'),
+D(72,'위에빙','🥮','중국','china','🇨🇳','medium',['중추절','팥','연두부'],'전통','중추절에 먹는 둥근 모양의 중국 전통 케이크','2h','cn',''),
+D(73,'홍도우탕','🍮','중국','china','🇨🇳','easy',['팥','달콤','시럽'],'전국','달콤한 팥을 시럽에 조린 중국 전통 디저트 수프','1h','cn',''),
+D(74,'마화','🍩','중국','china','🇨🇳','easy',['참깨','꽈배기','튀김'],'전통','참깨를 묻힌 달콤한 중국 전통 꽈배기 튀김 과자','45m','cn',''),
+D(75,'류지우탕원','🟤','중국','china','🇨🇳','easy',['탕원','참깨','달콤국물'],'상하이','달콤한 참깨 소가 들어간 찹쌀 경단을 시럽에 담근 원소절 음식','1h','cn',''),
+D(76,'싱런두부','🍮','중국','china','🇨🇳','easy',['아몬드','두부','한천'],'베이징','아몬드 향의 부드러운 중국식 두부 디저트, 달콤한 시럽에 담근','1h','cn',''),
+D(77,'단가오','🎂','중국','china','🇨🇳','medium',['증기','달걀','케이크'],'홍콩','달걀과 설탕으로 만든 포슬포슬한 중국식 스팀 케이크','1h','cn',''),
+D(78,'유탸오','🍩','중국','china','🇨🇳','easy',['유탸오','튀김','아침'],'전국','중국 아침 식사의 단짝, 바삭하고 기다란 튀김 반죽 스틱','30m','cn',''),
+D(79,'팔보죽','🍚','중국','china','🇨🇳','easy',['팔보','견과','달콤죽'],'전통','여덟 가지 귀한 재료가 들어간 달콤한 중국 전통 죽 디저트','1.5h','cn',''),
+D(80,'조산타오','🍑','중국','china','🇨🇳','hard',['복숭아','만두피','팥'],'전통','복숭아 모양으로 빚은 화려한 중국 전통 생일 만두','2.5h','cn',''),
+D(81,'굴랍 자문','🍯','인도','india','🇮🇳','medium',['장미수','시럽','우유'],'전통','장미수 시럽에 담긴 부드러운 우유 반죽 볼','1.5h','in','gulabjamun'),
+D(82,'할와','🍮','인도','india','🇮🇳','easy',['당근','기','설탕'],'펀자브','당근을 기(정제버터)에 볶아 설탕과 우유로 달콤하게 조린 인도 전통 디저트','1.5h','in',''),
+D(83,'쿨피','🍦','인도','india','🇮🇳','easy',['아이스크림','피스타치오','장미'],'무굴','아이스크림보다 밀도 높고 진한 인도 전통 냉동 디저트, 원뿔 모양','2h+','in',''),
+D(84,'바르피','🍬','인도','india','🇮🇳','easy',['우유','설탕','피스타치오'],'전국','진한 우유를 졸여 굳힌 달콤한 인도 전통 과자','1.5h','in',''),
+D(85,'자레비','🍩','인도','india','🇮🇳','medium',['꽃모양','튀김','시럽'],'전국','꽃 모양으로 짜낸 반죽을 튀겨 달콤한 시럽에 담근 인도 전통 간식','1h','in',''),
+D(86,'케세르 페다','🟡','인도','india','🇮🇳','easy',['사프란','우유','둥근'],'마하라슈트라','진한 우유에 사프란을 넣어 향기롭게 만든 달콤한 인도 전통 과자','1.5h','in',''),
+D(87,'라스굴라','🤍','인도','india','🇮🇳','medium',['치나','시럽','스폰지'],'콜카타','스펀지 같은 치나 볼을 설탕 시럽에 담근 인도 동부 전통 디저트','2h','in',''),
+D(88,'모달카','🌸','인도','india','🇮🇳','medium',['코코넛','쌀','가네샤'],'마하라슈트라','쌀가루 반죽에 달콤한 코코넛과 흑설탕 소를 넣은 가네샤 축제 음식','1.5h','in',''),
+D(89,'추로스','🍩','멕시코','mexico','🇲🇽','easy',['계피설탕','초콜릿','튀김'],'스페인/멕시코','바삭하고 달콤한 계피 설탕 도넛 스틱, 초콜릿 소스와 함께','30m','mx','churros'),
+D(90,'트레스 레체스','🎂','멕시코','mexico','🇲🇽','medium',['세가지우유','촉촉','케이크'],'멕시코','세 가지 우유에 흠뻑 적신 촉촉하기로 유명한 멕시코 전통 케이크','2h','mx',''),
+D(91,'플란','🍮','멕시코','mexico','🇲🇽','easy',['캐러멜','커스터드','달걀'],'멕시코','달콤한 캐러멜 소스가 흐르는 부드러운 멕시코식 커스터드 푸딩','2h','mx',''),
+D(92,'콘차','🍞','멕시코','mexico','🇲🇽','medium',['달콤한빵','컨차','멕시코빵'],'멕시코','조개 무늬 설탕 토핑이 올라간 멕시코의 대표 달콤한 빵','1.5h','mx',''),
+D(93,'에그 타르트','🥧','포르투갈','portugal','🇵🇹','medium',['커스터드','퍼프','리스본'],'리스본','바삭한 퍼프 페이스트리에 부드러운 커스터드 크림이 채워진 국민 간식','1.5h','pt',''),
+D(94,'파스텔 데 나타','🥧','포르투갈','portugal','🇵🇹','medium',['크림','타르트','시나몬'],'리스본','에그 타르트의 원조, 계피 향이 진하고 바삭한 포르투갈 정통 타르트','1.5h','pt',''),
+D(95,'아로스 도체','🍚','포르투갈','portugal','🇵🇹','easy',['쌀','우유','계피'],'포르투갈','레몬과 계피 향의 달콤한 포르투갈 전통 라이스 푸딩','1h','pt',''),
+D(96,'바클라바','🍯','터키','turkey','🇹🇷','medium',['필로','견과류','꿀'],'이스탄불','얇은 필로 반죽과 꿀에 절인 견과류를 켜켜이 쌓아 구운 중동 전통 디저트','2h','tr',''),
+D(97,'쿠네페','🧀','터키','turkey','🇹🇷','medium',['치즈','카다이프','시럽'],'가지안텝','실처럼 얇은 반죽 사이에 치즈를 넣고 구운 후 시럽을 뿌린 터키 디저트','1.5h','tr',''),
+D(98,'로쿰','🟣','터키','turkey','🇹🇷','medium',['젤리','장미','피스타치오'],'이스탄불','장미수와 피스타치오를 넣은 쫄깃한 터키 전통 젤리 과자','2h','tr',''),
+D(99,'수틀라치','🍮','터키','turkey','🇹🇷','easy',['우유','계피','달콤'],'터키','부드러운 우유 푸딩에 계피를 뿌린 터키 전통 달콤한 디저트','45m','tr',''),
+D(100,'루쿠마데스','🍩','그리스','greece','🇬🇷','easy',['꿀','계피','튀김도넛'],'고대 그리스','꿀과 계피를 뿌린 그리스 전통 튀김 도넛 볼','40m','gr',''),
+D(101,'갈락토부레코','🥧','그리스','greece','🇬🇷','medium',['세몰리나','커스터드','필로'],'그리스','세몰리나 커스터드를 필로 반죽에 싸서 시럽을 뿌린 그리스 전통 파이','2h','gr',''),
+D(102,'그리스 요거트','🍯','그리스','greece','🇬🇷','easy',['꿀','요거트','호두'],'그리스','그리스 요거트에 꿀과 호두를 곁들인 심플하고 건강한 디저트','10m','gr',''),
+D(103,'코우라비에데스','🍪','그리스','greece','🇬🇷','easy',['아몬드','버터','슈가파우더'],'그리스','버터와 아몬드로 만든 눈처럼 하얀 슈가파우더를 입힌 그리스 쿠키','1.5h','gr',''),
+D(104,'브리가데이루','🍫','브라질','brazil','🇧🇷','easy',['초콜릿','연유','트러플'],'브라질','연유와 코코아로 만든 브라질 전통 초콜릿 트러플','30m','br',''),
+D(105,'콰인딩','🌟','브라질','brazil','🇧🇷','easy',['코코넛','달걀','미니타르트'],'바이아','달걀 노른자와 코코넛으로 만든 황금빛 미니 타르트','1.5h','br',''),
+D(106,'망고 스티키 라이스','🥭','태국','thailand','🇹🇭','easy',['망고','찹쌀','코코넛'],'태국','달콤한 코코넛 밀크를 끼얹은 찹쌀에 신선한 망고를 올린 태국 인기 디저트','1h','th',''),
+D(107,'로티','🫓','태국','thailand','🇹🇭','easy',['로티','바나나','콘덴스밀크'],'방콕','바삭하게 구운 납작 빵 위에 바나나와 콘덴스밀크를 얹은 태국 길거리 간식','20m','th',''),
+D(108,'크레마 카탈라나','🍮','스페인','spain','🇪🇸','easy',['커스터드','캐러멜','카탈루냐'],'카탈루냐','크림 브륄레의 스페인 버전, 커스터드 위에 황금빛 캐러멜을 입힌 디저트','1h','es',''),
+D(109,'투론','🍬','스페인','spain','🇪🇸','medium',['아몬드','꿀','누가'],'히호나','아몬드와 꿀로 만든 스페인 전통 크리스마스 누가 과자','2h','es',''),
+D(110,'폴보론','🍪','스페인','spain','🇪🇸','easy',['라드','밀가루','아몬드'],'안달루시아','돼지기름으로 만들어 입에서 사르르 녹는 스페인 전통 크럼블 쿠키','1h','es',''),
+D(111,'블랙 포레스트 케이크','🎂','독일','germany','🇩🇪','hard',['체리','크림','초콜릿'],'슈바르츠발트','초콜릿 스폰지·휘핑크림·체리가 층층이 쌓인 독일의 전통 케이크','3h','de',''),
+D(112,'슈톨렌','🥖','독일','germany','🇩🇪','hard',['크리스마스','건과일','마지판'],'드레스덴','건과일과 견과류, 마지판을 가득 넣어 발효시킨 독일 크리스마스 전통 빵','4h','de',''),
+D(113,'바움쿠헨','🎂','독일','germany','🇩🇪','hard',['나이테','스피트','케이크'],'독일','회전 꼬챙이에 반죽을 겹겹이 구워 나이테 무늬가 생기는 독일 전통 케이크','4h','de',''),
+D(114,'베를리너','🍩','독일','germany','🇩🇪','medium',['잼','튀김','도넛'],'베를린','달콤한 잼을 채운 부드러운 독일식 튀김 도넛','1.5h','de',''),
+D(115,'체 바나나','🍌','베트남','vietnam','🇻🇳','easy',['바나나','코코넛','수프'],'베트남','코코넛 밀크에 바나나를 넣어 달콤하게 끓인 베트남 전통 디저트 수프','20m','vn',''),
+D(116,'반 흐엔','🍡','베트남','vietnam','🇻🇳','medium',['바나나잎','찹쌀','코코넛'],'하노이','바나나 잎에 싸서 찐 코코넛 찹쌀 케이크, 베트남 설날 전통 음식','2h','vn',''),
+D(117,'체 다우 도','🟤','베트남','vietnam','🇻🇳','easy',['팥','코코넛','달콤수프'],'베트남','달콤한 팥 코코넛 수프','1h','vn',''),
+D(118,'온데온데','🟢','말레이시아','malaysia','🇲🇾','easy',['판단','야자설탕','코코넛'],'전통','판단 향의 초록 찹쌀 경단에 야자 설탕이 터지는 말레이시아 전통 간식','45m','my',''),
+D(119,'쿠에 라피스','🌈','말레이시아','malaysia','🇲🇾','hard',['레이어','코코넛','쌀가루'],'사라왁','무지개 색깔의 켜켜이 쌓인 말레이시아 전통 레이어 케이크','3h','my',''),
+D(120,'카야 토스트','🍞','말레이시아','malaysia','🇲🇾','easy',['카야잼','버터','토스트'],'싱가포르/말레이시아','코코넛 잼과 버터를 듬뿍 바른 말레이시아·싱가포르 국민 아침 간식','15m','my',''),
+D(121,'아이스 카창','🍧','말레이시아','malaysia','🇲🇾','easy',['빙수','팥','코코넛'],'말레이시아','다양한 토핑과 시럽으로 화려하게 장식한 말레이시아 전통 빙수 디저트','20m','my',''),
+D(122,'다다르 굴룽','🟢','인도네시아','indonesia','🇮🇩','easy',['판단','코코넛','크레이프'],'자바','판단 잎으로 초록빛을 낸 얇은 크레이프에 코코넛 속을 채워 만 인도네시아 간식','45m','id',''),
+D(123,'마르타박','🥞','인도네시아','indonesia','🇮🇩','medium',['달걀','연유','바나나'],'인도네시아','두꺼운 팬케이크 안에 바나나와 초콜릿을 넣어 구운 인도네시아 길거리 음식','1h','id',''),
+D(124,'클라폰','🟤','인도네시아','indonesia','🇮🇩','easy',['코코넛','야자설탕','찹쌀'],'자바','코코넛과 야자 설탕으로 속을 채운 인도네시아 전통 찹쌀 경단','1h','id',''),
+D(125,'할로할로','🍧','필리핀','philippines','🇵🇭','easy',['빙수','연유','다양토핑'],'마닐라','다양한 콩, 젤리, 과일을 넣은 화려하고 달콤한 필리핀 빙수 디저트','20m','ph',''),
+D(126,'레체 플란','🍮','필리핀','philippines','🇵🇭','medium',['달걀','캐러멜','커스터드'],'필리핀','진한 달걀 노른자로 만든 밀도 높은 필리핀식 캐러멜 커스터드 푸딩','2h','ph',''),
+D(127,'비빙카','🍞','필리핀','philippines','🇵🇭','easy',['쌀가루','코코넛','크리스마스'],'마닐라','쌀가루와 코코넛으로 만든 필리핀 크리스마스 전통 케이크','1h','ph',''),
+D(128,'스티키 토피 푸딩','🍮','영국','uk','🇬🇧','medium',['대추','토피','크림'],'잉글랜드','대추 스펀지 케이크에 따뜻한 토피 소스를 뿌린 영국 전통 디저트','1.5h','uk',''),
+D(129,'에톤 메스','🍓','영국','uk','🇬🇧','easy',['머랭','딸기','크림'],'이튼','부서진 머랭과 딸기, 크림을 섞은 화려한 영국 전통 여름 디저트','30m','uk',''),
+D(130,'빅토리아 샌드위치','🎂','영국','uk','🇬🇧','easy',['잼','크림','스폰지'],'영국','딸기 잼과 크림을 샌드위치한 빅토리아 여왕이 사랑한 클래식 케이크','1.5h','uk',''),
+D(131,'트라이플','🍰','영국','uk','🇬🇧','hard',['스폰지','잼','커스터드'],'영국','레이어드 스폰지에 잼·커스터드·크림을 쌓고 과일로 장식한 영국 전통 디저트','2h','uk',''),
+D(132,'자허토르테','🎂','오스트리아','austria','🇦🇹','hard',['살구잼','초콜릿','빈'],'빈','살구잼과 초콜릿 글라사쥬의 오스트리아 빈 전통 케이크, 1832년 탄생','3h','at',''),
+D(133,'아펠슈트루델','🥐','오스트리아','austria','🇦🇹','medium',['사과','계피','필로'],'빈','얇은 필로 반죽에 사과와 계피를 넣어 돌돌 만 오스트리아 전통 과자','2h','at',''),
+D(134,'코르네 드 가젤','🌙','모로코','morocco','🇲🇦','medium',['아몬드','오렌지꽃','초승달'],'모로코','오렌지꽃 향의 아몬드 페이스트를 초승달 모양 반죽에 넣어 구운 모로코 전통 쿠키','2h','ma',''),
+D(135,'바스티야','🥐','모로코','morocco','🇲🇦','hard',['필로','아몬드','슈가파우더'],'페스','아몬드와 달걀을 필로 반죽에 싸 구운 달콤 짭짤한 모로코 전통 파이','3h','ma',''),
+D(136,'알파호레스','🍪','아르헨티나','argentina','🇦🇷','easy',['둘체','코코넛','비스킷'],'아르헨티나','달콤한 둘체 데 레체를 두 비스킷 사이에 넣고 코코넛을 묻힌 과자','1h','ar',''),
+D(137,'벨기에 와플','🧇','벨기에','belgium','🇧🇪','easy',['와플','생크림','딸기'],'브뤼셀','바삭하고 두꺼운 리에주 와플, 생크림과 과일로 장식한 벨기에 국민 간식','30m','be',''),
+D(138,'스페컬루스','🍪','벨기에','belgium','🇧🇪','easy',['향신료','크리스마스','쿠키'],'앤트워프','향신료 향 가득한 얇고 바삭한 벨기에 전통 크리스마스 풍차 쿠키','1.5h','be',''),
+D(139,'메도비크','🎂','러시아','russia','🇷🇺','medium',['꿀','사워크림','레이어'],'러시아','꿀 케이크 레이어와 사워크림을 켜켜이 쌓아 하룻밤 숙성한 러시아 전통 케이크','1h+숙성','ru',''),
+D(140,'샤를로트카','🍎','러시아','russia','🇷🇺','easy',['사과','케이크','빠른'],'러시아','사과를 듬뿍 넣어 빠르게 만드는 러시아 가정식 사과 케이크','1h','ru',''),
+D(141,'엥가디너 누스토르테','🥜','스위스','switzerland','🇨🇭','hard',['호두','캐러멜','타르트'],'엥가딘','호두와 캐러멜 필링을 가득 채운 쇼트크러스트 타르트, 스위스 동부 특산품','2h','ch',''),
+D(142,'프린세스 토르타','🎂','스웨덴','sweden','🇸🇪','hard',['마지판','초록','크림'],'스톡홀름','초록 마지판으로 덮인 층층이 크림과 잼이 쌓인 스웨덴 전통 공주 케이크','3h','se',''),
+D(143,'시나몬 롤','🌀','스웨덴','sweden','🇸🇪','medium',['시나몬','카다멈','피카'],'스웨덴','계피와 카다멈 향이 가득한 스웨덴 전통 시나몬 롤, 피카 문화의 상징','2h','se',''),
+D(144,'파블로바','🎂','호주','australia','🇦🇺','medium',['머랭','과일','크림'],'멜버른','바삭한 머랭 위에 생크림과 신선한 과일을 올린 호주·뉴질랜드 국민 케이크','2h','au',''),
+D(145,'래밍턴','🎂','호주','australia','🇦🇺','easy',['초콜릿','코코넛','스폰지'],'퀸즐랜드','초콜릿 글라사쥬에 담근 뒤 코코넛을 묻힌 호주 전통 사각 케이크','1.5h','au',''),
+D(146,'오움 알리','🍮','이집트','egypt','🇪🇬','easy',['빵','크림','견과류'],'카이로','바삭한 빵 조각에 달콤한 크림과 견과류를 얹어 구운 이집트 전통 디저트','45m','eg',''),
+D(147,'바스부사','🍰','이집트','egypt','🇪🇬','easy',['세몰리나','시럽','코코넛'],'이집트','세몰리나와 코코넛으로 만든 달콤한 시럽 케이크','1h','eg',''),
+D(148,'마아물','🍪','레바논','lebanon','🇱🇧','medium',['대추','피스타치오','반죽'],'베이루트','대추 또는 피스타치오 소를 넣은 레바논 전통 목각 틀 쿠키','2h','lb',''),
+D(149,'마코비에츠','🌀','폴란드','poland','🇵🇱','hard',['양귀비씨','롤케이크','크리스마스'],'폴란드','양귀비씨 필링을 가득 채운 폴란드 크리스마스 전통 롤케이크','3h','pl',''),
+D(150,'세르니크','🍰','폴란드','poland','🇵🇱','medium',['치즈케이크','트바로그','바닐라'],'폴란드','폴란드식 코티지 치즈로 만든 가벼운 질감의 전통 치즈케이크','2h','pl',''),
+D(151,'난나이모 바','🍫','캐나다','canada','🇨🇦','easy',['코코넛','초콜릿','레이어'],'나나이모','코코넛과 초콜릿 레이어로 구성된 캐나다 브리티시 컬럼비아 전통 디저트 바','1h','ca',''),
+D(152,'버터 타르트','🥧','캐나다','canada','🇨🇦','medium',['버터','시럽','피칸'],'온타리오','달콤하고 끈적한 버터 시럽 필링이 가득한 캐나다 온타리오 전통 소형 타르트','1.5h','ca',''),
+D(153,'스트로프바펠','🧇','네덜란드','netherlands','🇳🇱','easy',['시럽','와플','카라멜'],'고우다','두 개의 얇은 와플 사이에 카라멜 시럽을 채워 넣은 네덜란드 대표 과자','45m','be',''),
+D(154,'도보스 토르타','🎂','헝가리','hungary','🇭🇺','hard',['캐러멜','초콜릿','층층'],'부다페스트','캐러멜 층과 초콜릿 크림을 켜켜이 쌓은 헝가리 전통 케이크, 1884년 탄생','3h','de',''),
+D(155,'탕 위안','🟤','싱가포르','singapore','🇸🇬','easy',['찹쌀','참깨','생강수프'],'싱가포르','달콤한 생강 수프에 참깨 소 찹쌀 경단을 넣은 싱가포르·중국 명절 디저트','1h','sg',''),
+];
+
+// ===================================================
+// LIST STATE
+// ===================================================
+let listSearchQuery = '';
+let listDiffFilter = 'all';
+let listCountryFilter = 'all';
+let filteredList = [...allDesserts];
+
+// MAP for non-main countries
+const OTHER_COUNTRIES = ['morocco','argentina','belgium','russia','switzerland','sweden','australia','egypt','lebanon','poland','canada','netherlands','hungary','ukraine','singapore','malaysia','indonesia','philippines'];
+
+function filterList() {
+  filteredList = allDesserts.filter(d => {
+    const matchDiff = listDiffFilter === 'all' || d.diff === listDiffFilter;
+    let matchCountry = true;
+    if (listCountryFilter === 'all') matchCountry = true;
+    else if (listCountryFilter === 'other') matchCountry = OTHER_COUNTRIES.includes(d.countryKey);
+    else matchCountry = d.countryKey === listCountryFilter;
+    const matchSearch = !listSearchQuery ||
+      d.name.includes(listSearchQuery) ||
+      d.country.includes(listSearchQuery) ||
+      d.tags.some(t => t.includes(listSearchQuery));
+    return matchDiff && matchCountry && matchSearch;
+  });
+  renderList();
+}
+
+function renderList() {
+  const grid = document.getElementById('recipeGrid');
+  const countEl = document.getElementById('recipeCountLabel');
+  countEl.innerHTML = `<strong>${filteredList.length}</strong>개의 레시피`;
+  grid.innerHTML = '';
+  if (filteredList.length === 0) {
+    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--text-medium)"><div style="font-size:60px;margin-bottom:16px">🍰</div><div style="font-size:18px;font-weight:700">검색 결과가 없어요</div></div>';
+    return;
+  }
+  filteredList.forEach(d => {
+    const hasRichDetail = d.recipe && recipeData[d.recipe]; // hand-crafted
+    const hasAnyDetail  = !!d.recipe; // auto-gen possible
+    const card = document.createElement('div');
+    card.className = 'recipe-card';
+    if (hasAnyDetail) card.style.cursor = 'pointer';
+    card.innerHTML = `
+      <div class="rc-img" style="background:${d.bg}">
+        <span>${d.emoji}</span>
+        <div class="rc-diff-badge diff-${d.diff}">${d.diff==='easy'?'초급':d.diff==='medium'?'중급':'고급'}</div>
+        ${hasRichDetail ? '<div style="position:absolute;top:10px;left:10px;background:rgba(255,107,157,0.9);color:white;padding:3px 8px;border-radius:8px;font-size:10px;font-weight:800">⭐ 상세</div>' : ''}
+      </div>
+      <div class="rc-body">
+        <div class="rc-country">${d.flag} ${d.country}</div>
+        <div class="rc-name">${d.name}</div>
+        <div class="rc-tags">${d.tags.slice(0,3).map(t=>`<span class="rc-tag">${t}</span>`).join('')}</div>
+        <div class="rc-footer">
+          <span class="rc-time">⏱ ${d.time}</span>
+          ${hasRichDetail
+            ? `<button class="rc-action-btn" onclick="event.stopPropagation();openDetail('${d.recipe}')"><i class="fas fa-utensils"></i> 상세 레시피</button>`
+            : hasAnyDetail
+              ? `<button class="rc-action-btn" style="background:linear-gradient(135deg,#667eea,#764ba2)" onclick="event.stopPropagation();openDetail('${d.recipe}')"><i class="fas fa-book-open"></i> 레시피 보기</button>`
+              : `<span class="rc-no-detail">준비 중 🕒</span>`
+          }
+        </div>
+      </div>
+    `;
+    if (hasAnyDetail) card.onclick = () => openDetail(d.recipe);
+    grid.appendChild(card);
+  });
+}
+
+// Filters
+document.querySelectorAll('#diffFilter .filter-chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    document.querySelectorAll('#diffFilter .filter-chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    listDiffFilter = chip.dataset.diff;
+    filterList();
+  });
+});
+document.querySelectorAll('#countryFilterList .filter-chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    document.querySelectorAll('#countryFilterList .filter-chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    listCountryFilter = chip.dataset.country;
+    filterList();
+  });
+});
+document.getElementById('listSearchInput').addEventListener('input', e => {
+  listSearchQuery = e.target.value.trim();
+  filterList();
+});
+
+// ===================================================
+// DETAIL STATE
+// ===================================================
+let currentRecipe = null;
+let currentStep = 0;
+let videoProgress = 0;
+let isPlaying = false;
+let videoInterval = null;
+let playbackSpeed = 1;
+let totalDuration = 0;
+let checkedIngredients = new Set();
+let currentUnit = 'metric';
+
+// ===== AUTO-GENERATE RECIPE FROM allDesserts DATA OR URL PARAMS =====
+function autoGenerateRecipe(key) {
+  // First try allDesserts list by slug
+  let d = allDesserts.find(x => x.recipe === key);
+
+  // If not found, try building from URL parameters (passed from explore.html)
+  if (!d) {
+    const up = new URLSearchParams(window.location.search);
+    const name = up.get('name');
+    if (name) {
+      const tagsRaw = up.get('tags') || '';
+      d = {
+        name,
+        emoji: up.get('emoji') || '🍰',
+        country: up.get('country') || '',
+        flag: up.get('flag') || '',
+        difficulty: up.get('diff') || 'medium',
+        tags: tagsRaw ? tagsRaw.split(',') : [],
+        desc: up.get('desc') || '',
+        time: up.get('time') || '1h',
+        countryKey: up.get('ck') || 'fr',
+        recipe: key
+      };
+    }
+  }
+
+  if (!d) return null;
+
+  const diffMap = { easy: '🥄 초급', medium: '🍴 중급', hard: '👨‍🍳 고급' };
+  const calMap = { easy: '180~280 kcal', medium: '280~420 kcal', hard: '420~600 kcal' };
+
+  // Auto-generate ingredients based on tags
+  const autoIngredients = d.tags.map((tag, i) => ({
+    name: tag,
+    metric: ['적당량','1/2컵','1컵','2큰술','3큰술','1작은술'][i] || '적당량',
+    us:     ['as needed','1/2 cup','1 cup','2 tbsp','3 tbsp','1 tsp'][i] || 'as needed',
+    jp:     ['適量','1/2カップ','1カップ','大さじ2','大さじ3','小さじ1'][i] || '適量'
+  }));
+  // Add common ingredients
+  autoIngredients.push(
+    { name: '설탕', metric: '100g', us: '1/2 cup', jp: '100g' },
+    { name: '소금', metric: '한 꼬집', us: 'a pinch', jp: 'ひとつまみ' }
+  );
+
+  // Parse time string to seconds
+  function timeToSec(t) {
+    if (!t) return 3600;
+    if (t.includes('h')) {
+      const h = parseFloat(t) || 1;
+      return Math.round(h * 3600);
+    }
+    if (t.includes('m')) {
+      const m = parseInt(t) || 30;
+      return m * 60;
+    }
+    return 3600;
+  }
+  const totalSec = timeToSec(d.time);
+
+  // Auto-generate steps based on difficulty
+  const stepSets = {
+    easy: [
+      { label: '재료 준비', text: `${d.tags.join(', ')} 등 필요한 재료를 계량하고 준비합니다.`, time: '10분', videoTime: 0 },
+      { label: '재료 혼합', text: `재료들을 적절한 순서로 섞어 반죽 또는 혼합물을 만듭니다.`, time: '15분', videoTime: Math.round(totalSec*0.15) },
+      { label: '조리/성형', text: `${d.desc} — 재료를 적절한 모양으로 만들거나 조리합니다.`, time: '20분', videoTime: Math.round(totalSec*0.4) },
+      { label: '마무리', text: `표면을 장식하거나 마지막 손질을 합니다. 완성 후 적절히 식히거나 냉장 보관합니다.`, time: '10분', videoTime: Math.round(totalSec*0.8) }
+    ],
+    medium: [
+      { label: '재료 준비', text: `${d.tags.join(', ')} 등 필요한 재료를 계량하고 준비합니다.`, time: '15분', videoTime: 0 },
+      { label: '기본 반죽/소스 만들기', text: `주요 재료를 섞어 기본 반죽이나 베이스를 만듭니다.`, time: '20분', videoTime: Math.round(totalSec*0.12) },
+      { label: '발효 또는 숙성', text: `반죽을 적절한 온도에서 발효 또는 숙성시킵니다.`, time: d.time, videoTime: Math.round(totalSec*0.3) },
+      { label: '조리/성형', text: `${d.desc} — 원하는 형태로 성형하거나 조리합니다.`, time: '25분', videoTime: Math.round(totalSec*0.55) },
+      { label: '굽기/완성', text: `적절한 온도로 굽거나 마지막 조리 단계를 진행합니다.`, time: '30분', videoTime: Math.round(totalSec*0.75) },
+      { label: '장식 및 서빙', text: `완성된 ${d.name}을(를) 아름답게 장식하고 서빙합니다.`, time: '10분', videoTime: Math.round(totalSec*0.92) }
+    ],
+    hard: [
+      { label: '재료 준비 및 계량', text: `${d.tags.join(', ')} 등 모든 재료를 정밀하게 계량합니다.`, time: '20분', videoTime: 0 },
+      { label: '베이스 준비', text: `기본 반죽이나 베이스 소스를 섬세하게 준비합니다.`, time: '30분', videoTime: Math.round(totalSec*0.1) },
+      { label: '핵심 기법 적용', text: `${d.name}의 특징적인 조리 기법을 적용합니다. 세심한 주의가 필요합니다.`, time: '40분', videoTime: Math.round(totalSec*0.25) },
+      { label: '발효/숙성/냉각', text: `충분한 시간 동안 발효·숙성·냉각 과정을 거칩니다.`, time: d.time, videoTime: Math.round(totalSec*0.45) },
+      { label: '조립 및 성형', text: `각 부분을 정교하게 조립하고 원하는 형태로 성형합니다.`, time: '35분', videoTime: Math.round(totalSec*0.65) },
+      { label: '마무리 작업', text: `글라사쥬, 크림, 장식 등 마무리 작업을 꼼꼼하게 합니다.`, time: '30분', videoTime: Math.round(totalSec*0.82) },
+      { label: '최종 점검 및 서빙', text: `완성된 ${d.name}을(를) 최종 점검하고 아름답게 플레이팅합니다.`, time: '15분', videoTime: Math.round(totalSec*0.94) }
+    ]
+  };
+
+  const bgGradients = {
+    france: 'linear-gradient(135deg,#667eea,#764ba2)',
+    japan: 'linear-gradient(135deg,#f093fb,#f5576c)',
+    korea: 'linear-gradient(135deg,#4facfe,#00f2fe)',
+    italy: 'linear-gradient(135deg,#43e97b,#38f9d7)',
+    us: 'linear-gradient(135deg,#fa709a,#fee140)',
+    china: 'linear-gradient(135deg,#f83600,#fe8c00)',
+    india: 'linear-gradient(135deg,#f7971e,#ffd200)',
+    mexico: 'linear-gradient(135deg,#00b09b,#96c93d)',
+    uk: 'linear-gradient(135deg,#a18cd1,#fbc2eb)',
+    turkey: 'linear-gradient(135deg,#e96c75,#ef9f6e)',
+    greece: 'linear-gradient(135deg,#4481eb,#04befe)',
+    thailand: 'linear-gradient(135deg,#f7971e,#ffd200)',
+    brazil: 'linear-gradient(135deg,#11998e,#38ef7d)',
+    spain: 'linear-gradient(135deg,#ee0979,#ff6a00)',
+    germany: 'linear-gradient(135deg,#f3904f,#3b4371)',
+    vietnam: 'linear-gradient(135deg,#56ab2f,#a8e063)',
+    malaysia: 'linear-gradient(135deg,#cc2b5e,#753a88)',
+    indonesia: 'linear-gradient(135deg,#e65c00,#f9d423)',
+    philippines: 'linear-gradient(135deg,#0652DD,#EE5A24)',
+    austria: 'linear-gradient(135deg,#c94b4b,#4b134f)',
+    morocco: 'linear-gradient(135deg,#c94b4b,#f9d423)',
+    argentina: 'linear-gradient(135deg,#2193b0,#6dd5ed)',
+    belgium: 'linear-gradient(135deg,#f9d423,#ee0979)',
+    russia: 'linear-gradient(135deg,#1a1a2e,#e94560)',
+    switzerland: 'linear-gradient(135deg,#e63946,#a8dadc)',
+    sweden: 'linear-gradient(135deg,#006AA7,#FECC02)',
+    australia: 'linear-gradient(135deg,#f46b45,#eea849)',
+    norway: 'linear-gradient(135deg,#373B44,#4286f4)',
+    finland: 'linear-gradient(135deg,#003580,#f8f8f8)',
+    singapore: 'linear-gradient(135deg,#EF473A,#CB2D3E)',
+    egypt: 'linear-gradient(135deg,#f7971e,#ffd200)',
+    lebanon: 'linear-gradient(135deg,#134E5E,#71B280)',
+    poland: 'linear-gradient(135deg,#DA0037,#f5f5f5)',
+    canada: 'linear-gradient(135deg,#cb2d3e,#ef473a)',
+    ukraine: 'linear-gradient(135deg,#005BBB,#FFD500)',
+    netherlands: 'linear-gradient(135deg,#AE0001,#FF6600)',
+    hungary: 'linear-gradient(135deg,#CE2939,#477050)'
+  };
+
+  const bg = bgGradients[d.countryKey] || 'linear-gradient(135deg,#667eea,#764ba2)';
+  const steps = stepSets[d.difficulty] || stepSets.medium;
+
+  // Find related desserts from same country
+  const related = allDesserts
+    .filter(x => x.countryKey === d.countryKey && x.recipe !== key && x.recipe)
+    .slice(0, 4)
+    .map(x => x.recipe);
+
+  return {
+    name: d.name,
+    emoji: d.emoji,
+    country: `${d.flag} ${d.country}`,
+    difficulty: d.difficulty,
+    diffLabel: diffMap[d.difficulty] || '🍴 중급',
+    desc: d.desc,
+    time: d.time,
+    calories: calMap[d.difficulty] || '300~400 kcal',
+    bg,
+    totalDuration: totalSec,
+    tags: d.tags,
+    ingredients: autoIngredients,
+    steps,
+    related,
+    isAutoGenerated: true
+  };
+}
+
+function openDetail(key) {
+  let r = recipeData[key];
+  // If not in recipeData, auto-generate from allDesserts
+  if (!r) r = autoGenerateRecipe(key);
+  if (!r) return;
+  currentRecipe = r;
+  currentStep = 0; videoProgress = 0; isPlaying = false;
+  checkedIngredients = new Set(); currentUnit = 'metric';
+  totalDuration = r.totalDuration;
+  stopPlayback();
+
+  // Reset unit buttons
+  document.querySelectorAll('.unit-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector('[data-unit="metric"]').classList.add('active');
+
+  // Show detail view
+  document.getElementById('listView').style.display = 'none';
+  document.getElementById('detailView').style.display = 'block';
+  window.scrollTo(0, 0);
+
+  // Update URL (without reload)
+  history.pushState({view:'detail',key}, '', `?dessert=${key}`);
+
+  initDetail();
+}
+
+function showList() {
+  stopPlayback();
+  document.getElementById('detailView').style.display = 'none';
+  document.getElementById('listView').style.display = 'block';
+  document.title = '레시피 – SweetStep';
+  history.pushState({view:'list'}, '', 'recipe.html');
+  window.scrollTo(0, 0);
+}
+
+// Handle browser back/forward
+window.addEventListener('popstate', e => {
+  if (e.state && e.state.view === 'detail') openDetail(e.state.key);
+  else showList();
+});
+
+function initDetail() {
+  const r = currentRecipe;
+  document.getElementById('breadcrumbName').textContent = r.name;
+  document.getElementById('recipeName').textContent = r.name;
+  document.getElementById('recipeEmoji').textContent = r.emoji;
+  document.getElementById('recipeCountry').textContent = r.country;
+  document.getElementById('recipeDiff').textContent = r.diffLabel;
+  document.getElementById('recipeDesc').textContent = r.desc;
+  document.getElementById('recipeTime').textContent = r.time;
+  document.getElementById('recipeCalories').textContent = r.calories;
+  document.getElementById('recipeHeroImg').style.background = r.bg;
+  document.title = `${r.name} 레시피 – SweetStep`;
+  document.getElementById('videoEmoji').textContent = r.emoji;
+  document.getElementById('videoTitle').textContent = r.name + ' 만들기';
+  document.getElementById('videoSubtitle').textContent = '레시피 단계를 클릭하면\n해당 시점으로 이동합니다';
+
+  // Show/hide auto-generated notice
+  let autoNote = document.getElementById('autoGeneratedNote');
+  if (r.isAutoGenerated) {
+    if (!autoNote) {
+      autoNote = document.createElement('div');
+      autoNote.id = 'autoGeneratedNote';
+      autoNote.style.cssText = 'background:linear-gradient(135deg,#667eea22,#764ba222);border:1.5px dashed #667eea55;border-radius:12px;padding:12px 16px;margin-top:14px;font-size:13px;color:#555;display:flex;align-items:center;gap:10px';
+      autoNote.innerHTML = '<span style="font-size:20px">🤖</span><div><strong style="color:#667eea">AI 자동 생성 레시피</strong><br><span style="font-size:12px;color:#888">이 레시피는 디저트 기본 정보를 바탕으로 자동 생성되었습니다. 더 상세한 레시피는 추후 업데이트 예정입니다.</span></div>';
+      const heroContent = document.querySelector('.recipe-hero-content');
+      if (heroContent) heroContent.appendChild(autoNote);
+    }
+    autoNote.style.display = 'flex';
+  } else {
+    if (autoNote) autoNote.style.display = 'none';
+  }
+
+  // Reset video
+  document.getElementById('progressFill').style.width = '0%';
+  document.getElementById('progressThumb').style.left = '0%';
+  document.getElementById('playIcon').className = 'fas fa-play';
+  document.getElementById('playPauseBtn').classList.remove('active');
+  document.getElementById('speedBtn').textContent = '1x';
+  playbackSpeed = 1;
+
+  renderIngredients();
+  renderSteps();
+  renderStepMarkers();
+  renderRelated();
+  updateIngredientCount();
+  updateVideoProgress();
+  if (r.steps.length > 0) {
+    document.getElementById('currentStepLabel').textContent = `1/${r.steps.length}. ${r.steps[0].label}`;
+    document.getElementById('currentStepDesc').textContent = r.steps[0].text.substring(0,80) + '...';
+  }
+}
+
+function renderIngredients() {
+  const r = currentRecipe;
+  const list = document.getElementById('ingredientsList');
+  list.innerHTML = r.ingredients.map((ing,i) => `
+    <div class="ingredient-item" onclick="toggleIngredient(${i},this)">
+      <span class="ingredient-name">
+        <i class="fas fa-check-circle" style="color:${checkedIngredients.has(i)?'#4CAF50':'#ddd'};margin-right:8px;transition:color 0.3s"></i>
+        ${ing.name}
+      </span>
+      <span class="ingredient-amount" id="ing-amount-${i}">${ing[currentUnit]||ing.metric}</span>
+    </div>
+  `).join('');
+}
+
+function toggleIngredient(idx, el) {
+  if (checkedIngredients.has(idx)) {
+    checkedIngredients.delete(idx);
+    el.classList.remove('checked');
+    el.querySelector('i').style.color = '#ddd';
+  } else {
+    checkedIngredients.add(idx);
+    el.classList.add('checked');
+    el.querySelector('i').style.color = '#4CAF50';
+  }
+  updateIngredientCount();
+}
+function updateIngredientCount() {
+  document.getElementById('ingredientCount').textContent = `${checkedIngredients.size}/${currentRecipe.ingredients.length} 완료`;
+}
+function setUnit(unit, btn) {
+  currentUnit = unit;
+  document.querySelectorAll('.unit-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentRecipe.ingredients.forEach((ing,i) => {
+    const el = document.getElementById(`ing-amount-${i}`);
+    if (el) el.textContent = ing[unit]||ing.metric;
+  });
+  showToast(`단위를 ${unit==='metric'?'미터법':unit==='us'?'미국식':'일본식'}으로 변환했습니다!`,'📏','info');
+}
+
+function renderSteps() {
+  const r = currentRecipe;
+  const list = document.getElementById('stepsList');
+  list.innerHTML = r.steps.map((step,i) => `
+    <div class="step-item-recipe ${i===0?'active':''}" onclick="jumpToStep(${i})">
+      <div class="step-num-badge">${i===0?'▶':i+1}</div>
+      <div class="step-content-recipe">
+        <span class="step-time-badge">⏱ ${step.time}</span>
+        <div style="font-weight:800;font-size:14px;color:var(--text-dark);margin-bottom:4px">${step.label}</div>
+        <div class="step-text">${step.text}</div>
+        <div class="step-sync-label"><i class="fas fa-film"></i> 영상 ${formatTime(step.videoTime)}으로 이동</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderStepMarkers() {
+  const wrap = document.getElementById('stepMarkersWrap');
+  wrap.innerHTML = '';
+  currentRecipe.steps.forEach((step,i) => {
+    const pct = (step.videoTime / totalDuration) * 100;
+    const marker = document.createElement('div');
+    marker.className = 'step-marker';
+    marker.style.left = `${pct}%`;
+    marker.title = step.label;
+    marker.onclick = (e) => { e.stopPropagation(); jumpToStep(i); };
+    wrap.appendChild(marker);
+  });
+}
+
+function renderRelated() {
+  const el = document.getElementById('relatedRecipes');
+  el.innerHTML = (currentRecipe.related||[]).map(key => {
+    // Try recipeData first, then allDesserts
+    let r2 = recipeData[key];
+    if (!r2) {
+      const d2 = allDesserts.find(x => x.recipe === key);
+      if (d2) r2 = { emoji: d2.emoji, name: d2.name, country: `${d2.flag} ${d2.country}`, time: d2.time };
+    }
+    if (!r2) return '';
+    return `
+      <a href="#" onclick="openDetail('${key}');return false;" style="display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;text-decoration:none;transition:background 0.2s;margin-bottom:4px" onmouseover="this.style.background='rgba(255,107,157,0.06)'" onmouseout="this.style.background=''">
+        <span style="font-size:28px">${r2.emoji}</span>
+        <div>
+          <div style="font-weight:700;font-size:13px;color:var(--text-dark)">${r2.name}</div>
+          <div style="font-size:11px;color:var(--text-light)">${r2.country} · ⏱ ${r2.time}</div>
+        </div>
+      </a>
+    `;
+  }).join('');
+}
+
+function jumpToStep(idx) {
+  currentStep = idx;
+  videoProgress = currentRecipe.steps[idx].videoTime;
+  document.querySelectorAll('.step-item-recipe').forEach((el,i) => {
+    el.classList.remove('active','completed');
+    if (i < idx) { el.classList.add('completed'); el.querySelector('.step-num-badge').textContent = '✓'; }
+    else if (i === idx) { el.classList.add('active'); el.querySelector('.step-num-badge').textContent = '▶'; }
+    else el.querySelector('.step-num-badge').textContent = i+1;
+  });
+  document.querySelectorAll('.step-marker').forEach((m,i) => m.classList.toggle('passed', i<=idx));
+  updateVideoProgress();
+  updateCurrentStepInfo();
+  const sh = document.getElementById('syncHighlight');
+  sh.classList.add('show');
+  setTimeout(() => sh.classList.remove('show'), 1500);
+  if (!isPlaying) { isPlaying = true; startPlayback(); }
+  showToast(`${currentRecipe.steps[idx].label} 영상으로 이동했습니다!`,'🎬','info');
+}
+
+function updateVideoProgress() {
+  const pct = (videoProgress / totalDuration) * 100;
+  document.getElementById('progressFill').style.width = `${pct}%`;
+  document.getElementById('progressThumb').style.left = `${pct}%`;
+  document.getElementById('timeDisplay').innerHTML = `<span>${formatTime(videoProgress)}</span> / <span>${formatTime(totalDuration)}</span>`;
+}
+function updateCurrentStepInfo() {
+  const step = currentRecipe.steps[currentStep];
+  document.getElementById('currentStepLabel').textContent = `${currentStep+1}/${currentRecipe.steps.length}. ${step.label}`;
+  document.getElementById('currentStepDesc').textContent = step.text.substring(0,80)+'...';
+}
+function formatTime(sec) {
+  const m = Math.floor(sec/60), s = sec%60;
+  return `${m}:${s.toString().padStart(2,'0')}`;
+}
+function togglePlay() {
+  isPlaying = !isPlaying;
+  const icon = document.getElementById('playIcon');
+  const btn = document.getElementById('playPauseBtn');
+  if (isPlaying) { icon.className='fas fa-pause'; btn.classList.add('active'); startPlayback(); }
+  else { icon.className='fas fa-play'; btn.classList.remove('active'); stopPlayback(); }
+}
+function startPlayback() {
+  stopPlayback();
+  videoInterval = setInterval(() => {
+    videoProgress += playbackSpeed;
+    if (videoProgress >= totalDuration) {
+      videoProgress = totalDuration;
+      isPlaying = false;
+      document.getElementById('playIcon').className = 'fas fa-play';
+      document.getElementById('playPauseBtn').classList.remove('active');
+      stopPlayback();
+      showToast('레시피 영상이 완료되었습니다! 🎉','🎉');
+    }
+    for (let i = currentRecipe.steps.length-1; i >= 0; i--) {
+      if (videoProgress >= currentRecipe.steps[i].videoTime) {
+        if (i !== currentStep) {
+          currentStep = i;
+          updateCurrentStepInfo();
+          document.querySelectorAll('.step-item-recipe').forEach((el,j) => {
+            el.classList.remove('active','completed');
+            if (j < i) { el.classList.add('completed'); el.querySelector('.step-num-badge').textContent='✓'; }
+            else if (j === i) { el.classList.add('active'); el.querySelector('.step-num-badge').textContent='▶'; }
+            else el.querySelector('.step-num-badge').textContent = j+1;
+          });
+          document.querySelectorAll('.step-marker').forEach((m,j) => m.classList.toggle('passed',j<=i));
+        }
+        break;
+      }
+    }
+    updateVideoProgress();
+  }, 100/playbackSpeed);
+}
+function stopPlayback() { if (videoInterval) { clearInterval(videoInterval); videoInterval = null; } }
+function nextStep() { if (currentStep < currentRecipe.steps.length-1) jumpToStep(currentStep+1); }
+function prevStep() { if (currentStep > 0) jumpToStep(currentStep-1); }
+function seekVideo(e) {
+  const wrap = document.getElementById('progressWrap');
+  const rect = wrap.getBoundingClientRect();
+  const pct = Math.max(0, Math.min(1,(e.clientX-rect.left)/rect.width));
+  videoProgress = Math.round(pct*totalDuration);
+  updateVideoProgress();
+}
+function toggleSpeed() {
+  const speeds = [1,1.5,2,0.5];
+  const idx = speeds.indexOf(playbackSpeed);
+  playbackSpeed = speeds[(idx+1)%speeds.length];
+  document.getElementById('speedBtn').textContent = `${playbackSpeed}x`;
+  if (isPlaying) { stopPlayback(); startPlayback(); }
+  showToast(`재생 속도: ${playbackSpeed}배속`,'⏩','info');
+}
+
+// ===== VOICE COMMANDS =====
+window.onVoiceCommand = function(cmd) {
+  // List view commands
+  if (document.getElementById('detailView').style.display === 'none') {
+    if (cmd.includes('프랑스')) { document.querySelector('[data-country="france"]')?.click(); return true; }
+    if (cmd.includes('일본')) { document.querySelector('[data-country="japan"]')?.click(); return true; }
+    if (cmd.includes('한국')) { document.querySelector('[data-country="korea"]')?.click(); return true; }
+    if (cmd.includes('초급')) { document.querySelector('[data-diff="easy"]')?.click(); return true; }
+    if (cmd.includes('전체')) { document.querySelector('[data-diff="all"]')?.click(); return true; }
+    return false;
+  }
+  // Detail view commands
+  if (cmd.includes('다음 단계')||cmd.includes('다음')) { nextStep(); showToast('다음 단계로 이동합니다!','▶️'); return true; }
+  if (cmd.includes('이전 단계')||cmd.includes('이전')) { prevStep(); showToast('이전 단계로 이동합니다!','◀️'); return true; }
+  if (cmd.includes('다시')||cmd.includes('반복')) { jumpToStep(currentStep); showToast('현재 단계를 다시 재생합니다!','🔄'); return true; }
+  if (cmd.includes('잠깐')||cmd.includes('멈춰')||cmd.includes('정지')) { if (isPlaying) togglePlay(); showToast('일시 정지했습니다','⏸️'); return true; }
+  if (cmd.includes('재생')||cmd.includes('시작')||cmd.includes('계속')) { if (!isPlaying) togglePlay(); showToast('재생합니다!','▶️'); return true; }
+  if (cmd.includes('두 배')||cmd.includes('빠르게')) { playbackSpeed=2; document.getElementById('speedBtn').textContent='2x'; if(isPlaying){stopPlayback();startPlayback();} showToast('2배속으로 재생합니다!','⏩'); return true; }
+  if (cmd.includes('천천히')||cmd.includes('느리게')) { playbackSpeed=0.5; document.getElementById('speedBtn').textContent='0.5x'; if(isPlaying){stopPlayback();startPlayback();} showToast('0.5배속으로 재생합니다!','🐢'); return true; }
+  if (cmd.includes('완료')||cmd.includes('다 됐어')) { showToast('훌륭해요! 커뮤니티에 인증샷을 올려보세요! 🎉','🎉'); setTimeout(()=>location.href='community.html',1500); return true; }
+  if (cmd.includes('목록')||cmd.includes('뒤로')) { showList(); return true; }
+  return false;
+};
+
+// ===== INIT: Check URL param =====
+(function() {
+  const urlParams = new URLSearchParams(window.location.search);
+  const key = urlParams.get('dessert');
+  if (key) {
+    // Try recipeData first, then auto-generate
+    let r = recipeData[key] || autoGenerateRecipe(key);
+    if (r) {
+      document.getElementById('listView').style.display = 'none';
+      document.getElementById('detailView').style.display = 'block';
+      currentRecipe = r;
+      totalDuration = r.totalDuration;
+      history.replaceState({view:'detail',key}, '', `?dessert=${key}`);
+      initDetail();
+      return;
+    }
+  }
+  // Show list
+  renderList();
+})();
+</script>
+</body>
+</html>
